@@ -531,6 +531,17 @@
       }
     }
 
+    // Solid Beech Divider Board sealing the display chamber from the drawer below
+    const dividerBoardGrp = new THREE.Group();
+    addBox(dividerBoardGrp, 0.556, 0.02, 0.556, matBeech, 0, 0.3805, 0);
+    registerPart(dividerBoardGrp, {
+      category: 'الفاصل الداخلي',
+      name: 'لوح فاصل مقفول (أرضية حوض العرض)',
+      dim: '56 × 56 × سمك 2 سم',
+      mat: 'لوح خشب قشرة زان (يقفل حوض العرض عن الدرج)',
+      note: 'يفصل تماماً بين آخر رف عرض والدرج السفلي بحيث مفيش فتافيت أو رؤية تعدي من العرض للدرج.'
+    }, new THREE.Vector3(0, 0.02, 0.42), false);
+
     // 2. Left Cladding Panel (2 cm thick, black exterior + beech interior)
     const leftPanelGrp = new THREE.Group();
     addBox(leftPanelGrp, 0.016, 2.00, 0.60, matBlackWood, -0.292, 1.00, 0);
