@@ -356,7 +356,7 @@
     controls.dampingFactor = 0.07;
     controls.target.set(0, isPortrait ? 0.85 : 1.0, 0);
     controls.minDistance = 0.9;
-    controls.maxDistance = 6.5;
+    controls.maxDistance = 8.5;
     controls.maxPolarAngle = Math.PI * 0.52;
 
     // --- Studio & Warm Cafe Lighting ---
@@ -490,15 +490,16 @@
           child.userData.rootPart = group;
         }
       });
-      partGroups.push({
+      const entry = {
         group,
         meta,
         basePos: group.position.clone(),
         explodeVec: explodeVec.clone(),
         isCladding
-      });
+      };
+      partGroups.push(entry);
       cabinetRoot.add(group);
-      return group;
+      return entry;
     }
 
     function addBox(parent, w, h, d, mat, x, y, z) {
@@ -551,7 +552,7 @@
       dim: '60 × 196.5 × سمك 2 سم',
       mat: 'لوح قشرة ودهان أسود مط + بطانة زان داخلي',
       note: 'يركب على الشاسيه من الخارج ويدّي الشكل الصندوقي الأنيق.'
-    }, new THREE.Vector3(-0.32, 0, 0), true);
+    }, new THREE.Vector3(-0.78, 0, 0), true);
 
     // 3. Right Cladding Panel (2 cm thick)
     const rightPanelGrp = new THREE.Group();
@@ -563,7 +564,7 @@
       dim: '60 × 196.5 × سمك 2 سم',
       mat: 'لوح قشرة ودهان أسود مط + بطانة زان داخلي',
       note: 'يتثبت فيه مفصلات الباب الألوميتال من الجهة اليمين.'
-    }, new THREE.Vector3(0.32, 0, 0), true);
+    }, new THREE.Vector3(0.78, 0, 0), true);
 
     // 4. Back Cladding Panel (2 cm thick)
     const backPanelGrp = new THREE.Group();
@@ -575,7 +576,7 @@
       dim: '56 × 196.5 × سمك 2 سم',
       mat: 'لوح 2 سم قشرة ودهان + تكسية زان بالداخل',
       note: 'يمر من خلفه مسار أسلاك محول الـ LED 12V والشاشة الديجيتال.'
-    }, new THREE.Vector3(0, 0, -0.35), true);
+    }, new THREE.Vector3(0, 0, -0.78), true);
 
     // 5. Top Cap + Digital Display + Ceiling LED
     const topGrp = new THREE.Group();
@@ -584,15 +585,15 @@
     // Digital Display top-right
     addBox(topGrp, 0.085, 0.032, 0.01, matAlum, 0.19, 1.955, 0.302);
     addBox(topGrp, 0.055, 0.016, 0.004, matRedLed, 0.19, 1.955, 0.307);
-    // Top interior ceiling under-LED
-    addBox(topGrp, 0.44, 0.008, 0.015, matLedWarm, 0, 1.926, 0.05);
+    // Top interior ceiling under-LED (rear edge)
+    addBox(topGrp, 0.44, 0.008, 0.015, matLedWarm, 0, 1.926, -0.205);
     registerPart(topGrp, {
       category: 'السقف والتحكم',
       name: 'السقف العلوي + الشاشة الديجيتال',
       dim: '60 × 60 × سمك 2 سم (واجهة علوية 5 سم)',
       mat: 'خشب دهان أسود مط + شاشة حرارة/رطوبة ديجيتال',
       note: 'الشاشة الديجيتال أعلى اليمين، ومخفي بالسقف محول الـ LED 12V.'
-    }, new THREE.Vector3(0, 0.28, 0), true);
+    }, new THREE.Vector3(0, 0.58, 0), true);
 
     // 6. Single Matte-Black Aluminum Glass Door (Right Hinged, LEFT Handle, Front-Face LED Halo)
     const doorPivot = new THREE.Group();
@@ -632,7 +633,7 @@
       dim: 'عرض 55 × ارتفاع 156.5 سم (مقبض يسار)',
       mat: 'قطاع ألوميتال أسود مط + زجاج سيكوريت + ليد 3000K على الوش',
       note: 'المفصلات يمين والمقبض يسار، وشريط الليد مدمج في وش إطار الألوميتال.'
-    }, new THREE.Vector3(0, 0, 0.42), false);
+    }, new THREE.Vector3(0, 0, 1.35), false);
 
     // 7. Bottom Single Handle-less Push-to-Open Drawer (34 cm height)
     const drawerGrp = new THREE.Group();
@@ -656,16 +657,17 @@
       dim: 'عرض 60 × ارتفاع 34 × عمق 60 سم',
       mat: 'واجهة برواز غاطس أسود مط + مجرى تقيل تاتش (Push-to-Open)',
       note: 'يفتح ويقفل بالضغط (تاتش) بدون مقبض، ويُترك خلوص 1–1.5 سم أسفله عن البلاط.'
-    }, new THREE.Vector3(0, 0, 0.46), false);
+    }, new THREE.Vector3(0, -0.18, 0.92), false);
 
     // 8. Dynamic Shelves Builder (5 or 6 identical tilted slatted beech shelves + under-shelf LED)
     let shelfParts = [];
     let currentShelfCount = 6;
 
     function buildShelves(count) {
-      // Remove existing shelves
+      // Remove existing shelves cleanly and dispose geometries
       for (const sp of shelfParts) {
         cabinetRoot.remove(sp.group);
+        sp.group.traverse((c) => { if (c.isMesh && c.geometry) c.geometry.dispose(); });
         const idx = partGroups.indexOf(sp);
         if (idx > -1) partGroups.splice(idx, 1);
       }
@@ -692,24 +694,24 @@
         // Front stopper lip (2.5 cm)
         addBox(tiltGrp, 0.541, 0.036, 0.018, matBeech, 0, 0.01, 0.242);
 
-        // Hidden Under-Shelf Warm 3000K LED strip underneath the shelf
-        addBox(tiltGrp, 0.46, 0.007, 0.014, matLedWarm, 0, -0.013, 0.08);
+        // Hidden Under-Shelf Warm 3000K LED strip at the BACK high edge of the tilted shelf
+        addBox(tiltGrp, 0.46, 0.007, 0.014, matLedWarm, 0, -0.013, -0.205);
 
         shelfGrp.add(tiltGrp);
         shelfGrp.position.set(0, yStart + i * pitch, -0.015);
 
         const expVec = new THREE.Vector3(
-          (i % 2 === 0 ? 0.14 : -0.14),
-          (i - (count - 1) / 2) * 0.08,
-          0.35 + i * 0.04
+          0,
+          (i - (count - 1) / 2) * 0.10,
+          0.62
         );
 
         const entry = registerPart(shelfGrp, {
           category: `رف زان متماثل (${i + 1} من ${count})`,
           name: `رف مخبوزات زان شرائح مفرغة #${i + 1}`,
           dim: `عرض صافي ~54 × عمق 48 سم (ميلان +10 سم للخلف)`,
-          mat: 'خشب زان طبيعي + شفة 2.5 سم + شريط LED وورم أسفله',
-          note: `المسافة بين كل رف والتاني ${count === 6 ? '25 سم' : '31 سم'}. كل الأرفف متماثلة تماماً بدون فواصل رأسية.`
+          mat: 'خشب زان طبيعي + شفة 2.5 سم + شريط LED وورم بالخلف',
+          note: `المسافة بين كل رف والتاني ${count === 6 ? '25 سم' : '31 سم'}. الليد متركب تحت أول الرف من ورا عند الميلان.`
         }, expVec, false);
 
         shelfParts.push(entry);
@@ -717,6 +719,8 @@
 
       document.getElementById('lbl-shelves').textContent = count === 6 ? '6 أرفف (25 سم)' : '5 أرفف (31 سم)';
       document.getElementById('subtitle-spec').textContent = `60 × 60 × 200 سم • ${count} أرفف • درج تاتش`;
+      const btnShelves = document.getElementById('btn-shelves');
+      if (btnShelves) btnShelves.classList.toggle('on', count === 6);
       applyExplode(Number(document.getElementById('explode-slider').value) / 100);
     }
 

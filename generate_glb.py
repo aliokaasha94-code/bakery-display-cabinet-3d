@@ -319,8 +319,8 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
     add(7, 0.012, 0.05, 0.016,  dw / 2 + 0.004, dy0 + dh * 0.14, 0.285)
     add(7, 0.012, 0.05, 0.016,  dw / 2 + 0.004, dy0 + dh * 0.86, 0.285)
 
-    # Ceiling LED
-    add(5, 0.44, 0.008, 0.015, 0.0, 1.926, 0.05)
+    # Ceiling LED (rear edge)
+    add(5, 0.44, 0.008, 0.015, 0.0, 1.926, -0.205)
 
     # 5 or 6 Identical Tilted Slatted Beech Shelves + Under-Shelf LEDs
     tilt = math.atan2(0.10, 0.48)
@@ -342,7 +342,7 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
         for s in range(6):
             place_tilted(1, 0.495, 0.018, 0.052, 0.0, 0.0, -0.20 + s * 0.078)
         place_tilted(1, 0.541, 0.036, 0.018, 0.0, 0.01, 0.242)
-        place_tilted(5, 0.46,  0.007, 0.014, 0.0, -0.013, 0.08)
+        place_tilted(5, 0.46,  0.007, 0.014, 0.0, -0.013, -0.205)
 
     # Pack binary buffer (images first, then geometry)
     bin_data = bytearray()
