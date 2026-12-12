@@ -434,11 +434,11 @@
     const displayTex = makeDisplayTexture();
 
     // --- Shared Materials ---
-    const matBlackWood = new THREE.MeshStandardMaterial({ color: 0x191d24, roughness: 0.72, metalness: 0.08 });
+    const matBlackWood = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.72, metalness: 0.08 });
     const matFramePine = new THREE.MeshStandardMaterial({ color: 0xb08d57, roughness: 0.8, metalness: 0.02 });
     const matBeech = new THREE.MeshStandardMaterial({ map: beechTex, color: 0xdfa76c, roughness: 0.58, metalness: 0.02 });
-    const matAlum = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.35, metalness: 0.65 });
-    const matHandle = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.3, metalness: 0.78 });
+    const matAlum = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.52, metalness: 0.18 });
+    const matHandle = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.45, metalness: 0.25 });
     const matSteel = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.28, metalness: 0.85 });
     const matGlass = new THREE.MeshPhysicalMaterial({
       color: 0xeaf4ff, transparent: true, opacity: 0.22,
@@ -626,11 +626,13 @@
 
     // 7. Bottom Single Handle-less Push-to-Open Drawer (34 cm height)
     const drawerGrp = new THREE.Group();
-    // Smooth recessed-panel handle-less face (Y: 0.015 .. 0.340)
+    // Smooth recessed-panel handle-less face (unified matte black, Y: 0.015 .. 0.340)
     addBox(drawerGrp, 0.596, 0.323, 0.02, matBlackWood, 0, 0.1765, 0.288);
-    // Recessed decorative frame border (no handle!)
-    addBox(drawerGrp, 0.52, 0.25, 0.006, matAlum, 0, 0.1765, 0.296);
-    addBox(drawerGrp, 0.46, 0.19, 0.008, matBlackWood, 0, 0.1765, 0.297);
+    // Subtle same-color raised frame rails around recessed panel (no two-tone contrast)
+    addBox(drawerGrp, 0.54, 0.032, 0.006, matBlackWood, 0, 0.314, 0.299);
+    addBox(drawerGrp, 0.54, 0.032, 0.006, matBlackWood, 0, 0.039, 0.299);
+    addBox(drawerGrp, 0.032, 0.307, 0.006, matBlackWood, -0.254, 0.1765, 0.299);
+    addBox(drawerGrp, 0.032, 0.307, 0.006, matBlackWood,  0.254, 0.1765, 0.299);
     // Deep drawer box
     addBox(drawerGrp, 0.51, 0.016, 0.50, matBeech, 0, 0.045, 0.02); // bottom
     addBox(drawerGrp, 0.016, 0.24, 0.50, matBeech, -0.247, 0.165, 0.02); // left side

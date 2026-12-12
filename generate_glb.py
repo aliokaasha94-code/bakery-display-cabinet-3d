@@ -209,12 +209,12 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
             "emissiveTexture": {"index": 3},
             "emissiveFactor": [0.85, 0.78, 0.65]
         },
-        {   # 3: Brushed matte-black aluminum door frame
+        {   # 3: Unified matte-black aluminum door frame
             "name": "BlackAluminum",
             "pbrMetallicRoughness": {
-                "baseColorFactor": [0.045, 0.052, 0.065, 1.0],
-                "metallicFactor": 0.72,
-                "roughnessFactor": 0.32
+                "baseColorFactor": [0.035, 0.038, 0.045, 1.0],
+                "metallicFactor": 0.25,
+                "roughnessFactor": 0.55
             }
         },
         {   # 4: Crystal-clear low-haze tempered glass
@@ -246,12 +246,12 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
             "emissiveTexture": {"index": 4},
             "emissiveFactor": [1.0, 1.0, 1.0]
         },
-        {   # 7: Dark metallic hardware (handle / hinges)
+        {   # 7: Dark matte-black hardware (handle / hinges)
             "name": "DarkHardware",
             "pbrMetallicRoughness": {
-                "baseColorFactor": [0.14, 0.16, 0.19, 1.0],
-                "metallicFactor": 0.85,
-                "roughnessFactor": 0.28
+                "baseColorFactor": [0.045, 0.048, 0.055, 1.0],
+                "metallicFactor": 0.35,
+                "roughnessFactor": 0.45
             }
         }
     ]
@@ -284,14 +284,13 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
     add(3, 0.092, 0.038, 0.010, 0.19, 1.955, 0.301)
     add(6, 0.076, 0.028, 0.004, 0.19, 1.955, 0.306)
 
-    # Handle-less Push-to-Open Bottom Drawer (34 cm zone) with crisp recessed panel molding
+    # Handle-less Push-to-Open Bottom Drawer (34 cm zone) — unified matte black
     add(0, 0.596, 0.323, 0.020, 0.0, 0.1765, 0.288)
-    # Recessed bevel frame strips (top, bottom, left, right) around recessed center panel
-    add(3, 0.540, 0.008, 0.006, 0.0, 0.302, 0.298)
-    add(3, 0.540, 0.008, 0.006, 0.0, 0.051, 0.298)
-    add(3, 0.008, 0.258, 0.006, -0.266, 0.1765, 0.298)
-    add(3, 0.008, 0.258, 0.006,  0.266, 0.1765, 0.298)
-    add(0, 0.520, 0.240, 0.006, 0.0, 0.1765, 0.295)
+    # Subtle same-color raised molding strips around recessed center panel
+    add(0, 0.540, 0.032, 0.006, 0.0, 0.314, 0.299)
+    add(0, 0.540, 0.032, 0.006, 0.0, 0.039, 0.299)
+    add(0, 0.032, 0.307, 0.006, -0.254, 0.1765, 0.299)
+    add(0, 0.032, 0.307, 0.006,  0.254, 0.1765, 0.299)
 
     # Aluminum Glass Door + Front-Face Warm LED + LEFT Handle + RIGHT Hinges
     dw, dh, f_t, f_d = 0.55, 1.565, 0.036, 0.028
