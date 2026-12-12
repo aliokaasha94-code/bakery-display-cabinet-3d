@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>معاينة 3D تفاعلية — وحدة عرض Bakery (60×60×200 سم)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: rgba(17, 24, 39, 0.86);
+      --panel-solid: #111827;
+      --border: rgba(255, 255, 255, 0.12);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --emerald: #10b981;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      touch-action: none;
+      user-select: none;
+    }
+    #canvas-container {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1c2434 0%, #0b0f17 75%);
+    }
+
+    /* Top Header Bar */
+    .top-bar {
+      position: fixed; top: env(safe-area-inset-top, 10px); left: 10px; right: 10px;
+      z-index: 20; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; pointer-events: none;
+    }
+    .brand-pill {
+      pointer-events: auto;
+      background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 6px 11px; display: flex; flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .brand-pill h1 { margin: 0; font-size: 12.5px; font-weight: 800; color: #fff; white-space: nowrap; }
+    .brand-pill span { font-size: 10.5px; color: var(--amber); font-weight: 700; white-space: nowrap; }
+
+    .top-actions {
+      pointer-events: auto; display: flex; gap: 6px; align-items: center;
+    }
+    .top-btn {
+      background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); color: #fff;
+      border-radius: 12px; padding: 8px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .top-btn:active { transform: scale(0.95); }
+    .top-btn.ar-btn {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    /* Hold Hint Toast */
+    .hold-hint {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      z-index: 15; background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a;
+      padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      pointer-events: none; white-space: nowrap; backdrop-filter: blur(8px);
+      transition: opacity 0.4s;
+    }
+
+    /* Hold Progress Ring */
+    #hold-ring {
+      position: fixed; width: 64px; height: 64px; margin: -32px 0 0 -32px;
+      pointer-events: none; z-index: 50; display: none;
+    }
+    #hold-ring circle.bg { fill: none; stroke: rgba(255,255,255,0.2); stroke-width: 4; }
+    #hold-ring circle.fg {
+      fill: none; stroke: var(--amber); stroke-width: 4.5; stroke-linecap: round;
+      stroke-dasharray: 163.36; stroke-dashoffset: 163.36;
+      transform: rotate(-90deg); transform-origin: 50% 50%;
+    }
+
+    /* Part Inspector Floating HUD Card */
+    #part-card {
+      position: fixed; top: 74px; right: 12px; left: 12px; max-width: 380px; margin: 0 auto;
+      z-index: 35; background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid var(--amber); border-radius: 16px;
+      padding: 13px 15px; box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+      display: none; animation: popIn 0.18s ease-out;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .part-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .part-badge {
+      font-size: 10.5px; font-weight: 800; color: #111827; background: var(--amber);
+      padding: 2px 8px; border-radius: 999px; display: inline-block; margin-bottom: 4px;
+    }
+    .part-title { font-size: 15px; font-weight: 800; color: #fff; margin: 0; }
+    .part-close {
+      background: rgba(255,255,255,0.1); border: none; color: #fff;
+      width: 28px; height: 28px; border-radius: 50%; font-size: 15px; cursor: pointer;
+    }
+    .part-specs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px;
+    }
+    .spec-box {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 8px;
+    }
+    .spec-box small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+    .spec-box strong { font-size: 12px; color: #fef3c7; font-weight: 800; }
+    .part-note {
+      font-size: 12px; line-height: 1.45; color: #d1d5db; margin: 0 0 10px 0;
+      background: rgba(245, 158, 11, 0.08); border-right: 3px solid var(--amber);
+      padding: 6px 9px; border-radius: 6px;
+    }
+    .part-actions { display: flex; gap: 6px; }
+    .part-actions button {
+      flex: 1; border: 1px solid var(--border); background: rgba(255,255,255,0.08);
+      color: #fff; padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      cursor: pointer;
+    }
+    .part-actions button.primary { background: var(--amber); color: #111827; border-color: var(--amber); }
+
+    /* Camera Preset Floating Pills */
+    .cam-pills {
+      position: fixed; left: 10px; top: 50%; transform: translateY(-50%);
+      z-index: 20; display: flex; flex-direction: column; gap: 6px;
+    }
+    .cam-btn {
+      background: var(--panel); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); color: #e5e7eb;
+      border-radius: 10px; padding: 7px 9px; font-size: 11px; font-weight: 700;
+      cursor: pointer; min-width: 48px; text-align: center;
+    }
+    .cam-btn.active { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.16); }
+
+    /* Bottom Control Sheet */
+    .bottom-dock {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 25;
+      background: rgba(13, 18, 30, 0.92);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.45);
+      transition: transform 0.25s ease;
+    }
+    .bottom-dock.collapsed .extra-controls { display: none; }
+    .dock-handle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;
+    }
+    .explode-wrap { flex: 1; display: flex; align-items: center; gap: 9px; }
+    .explode-wrap label { font-size: 12px; font-weight: 800; color: #fde68a; white-space: nowrap; }
+    .explode-wrap input[type=range] {
+      flex: 1; accent-color: var(--amber); height: 6px; cursor: pointer;
+    }
+    .explode-val {
+      font-size: 11.5px; font-weight: 800; color: #fff; min-width: 36px; text-align: left;
+    }
+    .collapse-btn {
+      background: rgba(255,255,255,0.1); border: 1px solid var(--border); color: #fff;
+      border-radius: 10px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .controls-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    }
+    .ctrl-btn {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: #e5e7eb; border-radius: 10px; padding: 8px 6px;
+      font-size: 11.5px; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      text-align: center; line-height: 1.2;
+    }
+    .ctrl-btn.on {
+      background: var(--amber-soft); border-color: var(--amber); color: #fde68a;
+    }
+    .ctrl-btn.green.on {
+      background: rgba(16, 185, 129, 0.2); border-color: var(--emerald); color: #a7f3d0;
+    }
+    .ctrl-btn:active { transform: scale(0.96); }
+
+    @media (min-width: 768px) {
+      .bottom-dock {
+        max-width: 680px; left: 50%; right: auto; transform: translateX(-50%);
+        bottom: 14px; border-radius: 18px; border: 1px solid var(--border);
+      }
+      .controls-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* 3D Dimension Labels */
+    .dim-label {
+      position: fixed; z-index: 12; pointer-events: none;
+      background: rgba(15, 23, 42, 0.88); color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 6px;
+      padding: 2px 7px; font-size: 11px; font-weight: 800;
+      transform: translate(-50%, -50%); white-space: nowrap;
+      display: none;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Header -->
+  <div class="top-bar">
+    <div class="brand-pill">
+      <h1>وحدة Bakery — 3D تفاعلية</h1>
+      <span id="subtitle-spec">60×60×200 سم • 6 أرفف • درج تاتش</span>
+    </div>
+    <div class="top-actions">
+      <button class="top-btn" id="btn-export-glb" title="تحميل ملف 3D">📦 GLB</button>
+      <a class="top-btn ar-btn" href="ar.html">📱 معاينة AR</a>
+    </div>
+  </div>
+
+  <div class="hold-hint" id="hold-hint">👆 اضغط مطوّلاً على أي قطعة لعرض مقاساتها وتفاصيلها</div>
+
+  <!-- Hold Progress Ring -->
+  <svg id="hold-ring" viewBox="0 0 64 64">
+    <circle class="bg" cx="32" cy="32" r="26" />
+    <circle class="fg" id="hold-circle" cx="32" cy="32" r="26" />
+  </svg>
+
+  <!-- Floating Part Inspector HUD Card -->
+  <div id="part-card">
+    <div class="part-head">
+      <div>
+        <span class="part-badge" id="pc-category">تفاصيل القطعة</span>
+        <h2 class="part-title" id="pc-name">—</h2>
+      </div>
+      <button class="part-close" id="pc-close">✕</button>
+    </div>
+    <div class="part-specs">
+      <div class="spec-box"><small>المقاس (سم)</small><strong id="pc-dim">—</strong></div>
+      <div class="spec-box"><small>الخامة / التشطيب</small><strong id="pc-mat">—</strong></div>
+    </div>
+    <p class="part-note" id="pc-note">—</p>
+    <div class="part-actions">
+      <button id="pc-hide">👁️ إخفاء القطعة</button>
+      <button class="primary" id="pc-show-all">إظهار الكل</button>
+    </div>
+  </div>
+
+  <!-- Camera View Presets -->
+  <div class="cam-pills">
+    <button class="cam-btn active" data-cam="iso">3D</button>
+    <button class="cam-btn" data-cam="front">أمامي</button>
+    <button class="cam-btn" data-cam="side">جانبي</button>
+    <button class="cam-btn" data-cam="top">علوي</button>
+  </div>
+
+  <!-- 3D Projected Dimension Tags -->
+  <div class="dim-label" id="dim-h">الارتفاع: 200 سم</div>
+  <div class="dim-label" id="dim-w">العرض: 60 سم</div>
+  <div class="dim-label" id="dim-d">العمق: 60 سم</div>
+  <div class="dim-label" id="dim-drawer">الدرج: 34 سم (تاتش)</div>
+
+  <!-- Bottom Control Dock -->
+  <div class="bottom-dock" id="bottom-dock">
+    <div class="dock-handle-row">
+      <div class="explode-wrap">
+        <label for="explode-slider">🧩 فكّك / جمّع</label>
+        <input type="range" id="explode-slider" min="0" max="100" value="0" />
+        <span class="explode-val" id="explode-val">0%</span>
+      </div>
+      <button class="collapse-btn" id="btn-collapse">الأدوات ▾</button>
+    </div>
+
+    <div class="extra-controls">
+      <div class="controls-grid">
+        <button class="ctrl-btn green on" id="btn-shelves">
+          <span>📚 عدد الأرفف</span>
+          <strong id="lbl-shelves">6 أرفف (25 سم)</strong>
+        </button>
+        <button class="ctrl-btn" id="btn-door">
+          <span>🚪 الباب الألوميتال</span>
+          <strong id="lbl-door">مقفول</strong>
+        </button>
+        <button class="ctrl-btn" id="btn-drawer">
+          <span>🗄️ الدرج التاتش</span>
+          <strong id="lbl-drawer">مقفول</strong>
+        </button>
+        <button class="ctrl-btn on" id="btn-led">
+          <span>💡 الليد الوورم</span>
+          <strong id="lbl-led">شغّال 3000K</strong>
+        </button>
+        <button class="ctrl-btn" id="btn-xray">
+          <span>🩻 إخفاء التكسية</span>
+          <strong id="lbl-xray">عادي</strong>
+        </button>
+        <button class="ctrl-btn on" id="btn-dims">
+          <span>📐 المقاسات 3D</span>
+          <strong id="lbl-dims">ظاهرة</strong>
+        </button>
+        <button class="ctrl-btn" id="btn-show-all-parts">
+          <span>👁️ إظهار كل القطع</span>
+          <strong>إعادة ضبط</strong>
+        </button>
+        <button class="ctrl-btn" id="btn-reset">
+          <span>🔄 تصفير العرض</span>
+          <strong>Reset</strong>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    // --- Scene, Camera, Renderer ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 30);
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const zoomScale = isPortrait ? 1.58 : 1.0;
+    camera.position.set(1.55 * zoomScale, 1.35, 2.25 * zoomScale);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, isPortrait ? 0.85 : 1.0, 0);
+    controls.minDistance = 0.9;
+    controls.maxDistance = 6.5;
+    controls.maxPolarAngle = Math.PI * 0.52;
+
+    // --- Studio & Warm Cafe Lighting ---
+    const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambient);
+
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
+    keyLight.position.set(2.5, 4.0, 3.0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.55);
+    fillLight.position.set(-2.5, 2.0, 1.5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xfde68a, 0.45);
+    rimLight.position.set(0, 2.8, -2.5);
+    scene.add(rimLight);
+
+    // Interior warm point lights (toggled with LED state)
+    const interiorLights = [];
+    for (const ly of [0.65, 1.15, 1.65]) {
+      const pl = new THREE.PointLight(0xffb347, 0.65, 1.3, 1.8);
+      pl.position.set(0, ly, 0.05);
+      scene.add(pl);
+      interiorLights.push(pl);
+    }
+
+    // Subtle Floor Grid + Shadow Plane
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, metalness: 0.05 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(6, 30, 0x334155, 0x1e293b);
+    grid.position.y = 0.001;
+    scene.add(grid);
+
+    // --- Procedural Beech Wood Texture ---
+    function makeBeechTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d69c63';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 65; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(146, 64, 14, 0.08)' : 'rgba(254, 243, 199, 0.09)';
+        ctx.fillRect(0, i * 4, 256, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const beechTex = makeBeechTexture();
+
+    // --- Shared Materials ---
+    const matBlackWood = new THREE.MeshStandardMaterial({ color: 0x191d24, roughness: 0.72, metalness: 0.08 });
+    const matFramePine = new THREE.MeshStandardMaterial({ color: 0xb08d57, roughness: 0.8, metalness: 0.02 });
+    const matBeech = new THREE.MeshStandardMaterial({ map: beechTex, color: 0xdfa76c, roughness: 0.58, metalness: 0.02 });
+    const matAlum = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.35, metalness: 0.65 });
+    const matHandle = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.3, metalness: 0.78 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.28, metalness: 0.85 });
+    const matGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xeaf4ff, transparent: true, opacity: 0.22,
+      roughness: 0.05, metalness: 0.05, transmission: 0.4, depthWrite: false
+    });
+    const matLedWarm = new THREE.MeshStandardMaterial({
+      color: 0xfff3d1, emissive: 0xffaa33, emissiveIntensity: 2.3, roughness: 0.2
+    });
+    const matRedLed = new THREE.MeshStandardMaterial({
+      color: 0xff4444, emissive: 0xef4444, emissiveIntensity: 2.0
+    });
+
+    // --- Part Metadata Registry ---
+    const partGroups = []; // { group, meta, basePos, explodeVec, isCladding }
+    const cabinetRoot = new THREE.Group();
+    scene.add(cabinetRoot);
+
+    function registerPart(group, meta, explodeVec, isCladding = false) {
+      group.userData.partMeta = meta;
+      group.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          child.userData.rootPart = group;
+        }
+      });
+      partGroups.push({
+        group,
+        meta,
+        basePos: group.position.clone(),
+        explodeVec: explodeVec.clone(),
+        isCladding
+      });
+      cabinetRoot.add(group);
+      return group;
+    }
+
+    function addBox(parent, w, h, d, mat, x, y, z) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      parent.add(m);
+      return m;
+    }
+
+    // 1. Structural Skeleton (5x5 cm wood posts & rails)
+    const skeletonGrp = new THREE.Group();
+    // 4 Corner posts (5x5 cm) from y=0.015 to y=1.98
+    const postH = 1.965;
+    const postY = 0.015 + postH / 2;
+    for (const px of [-0.255, 0.255]) {
+      for (const pz of [-0.255, 0.255]) {
+        addBox(skeletonGrp, 0.05, postH, 0.05, matFramePine, px, postY, pz);
+      }
+    }
+    // Horizontal 5x5 rails (bottom y=0.04, divider y=0.365, top y=1.955)
+    for (const ry of [0.04, 0.365, 1.955]) {
+      // Front & Back rails (between posts)
+      addBox(skeletonGrp, 0.46, 0.05, 0.05, matFramePine, 0, ry, -0.255);
+      if (ry !== 0.04) addBox(skeletonGrp, 0.46, 0.05, 0.05, matFramePine, 0, ry, 0.255);
+      // Left & Right rails
+      addBox(skeletonGrp, 0.05, 0.05, 0.46, matFramePine, -0.255, ry, 0);
+      addBox(skeletonGrp, 0.05, 0.05, 0.46, matFramePine, 0.255, ry, 0);
+    }
+    // Hidden rubber floor glides (1.5 cm)
+    for (const gx of [-0.255, 0.255]) {
+      for (const gz of [-0.255, 0.255]) {
+        addBox(skeletonGrp, 0.04, 0.015, 0.04, matAlum, gx, 0.0075, gz);
+      }
+    }
+    registerPart(skeletonGrp, {
+      category: 'الهيكل الأساسي',
+      name: 'شاسيه القوائم والنوايم (5×5 سم)',
+      dim: 'قوائم 5×5 سم × ارتفاع 198 سم',
+      mat: 'خشب مرفعة 5×5 سم + جلايدز أرضية 1.5 سم',
+      note: 'يتجمع الشاسيه أولاً ثم يتقاس الصافي الداخلي بالمازورة قبل تقطيع الأرفف الزان.'
+    }, new THREE.Vector3(0, 0, 0), false);
+
+    // 2. Left Cladding Panel (2 cm thick, black exterior + beech interior)
+    const leftPanelGrp = new THREE.Group();
+    addBox(leftPanelGrp, 0.016, 1.965, 0.60, matBlackWood, -0.292, 0.9975, 0);
+    addBox(leftPanelGrp, 0.006, 1.56, 0.54, matBeech, -0.281, 1.16, 0);
+    registerPart(leftPanelGrp, {
+      category: 'التكسية الخارجية',
+      name: 'لوح الجنب الأيسر (سمك 2 سم)',
+      dim: '60 × 196.5 × سمك 2 سم',
+      mat: 'لوح قشرة ودهان أسود مط + بطانة زان داخلي',
+      note: 'يركب على الشاسيه من الخارج ويدّي الشكل الصندوقي الأنيق.'
+    }, new THREE.Vector3(-0.32, 0, 0), true);
+
+    // 3. Right Cladding Panel (2 cm thick)
+    const rightPanelGrp = new THREE.Group();
+    addBox(rightPanelGrp, 0.016, 1.965, 0.60, matBlackWood, 0.292, 0.9975, 0);
+    addBox(rightPanelGrp, 0.006, 1.56, 0.54, matBeech, 0.281, 1.16, 0);
+    registerPart(rightPanelGrp, {
+      category: 'التكسية الخارجية',
+      name: 'لوح الجنب الأيمن (سمك 2 سم)',
+      dim: '60 × 196.5 × سمك 2 سم',
+      mat: 'لوح قشرة ودهان أسود مط + بطانة زان داخلي',
+      note: 'يتثبت فيه مفصلات الباب الألوميتال من الجهة اليمين.'
+    }, new THREE.Vector3(0.32, 0, 0), true);
+
+    // 4. Back Cladding Panel (2 cm thick)
+    const backPanelGrp = new THREE.Group();
+    addBox(backPanelGrp, 0.56, 1.965, 0.016, matBlackWood, 0, 0.9975, -0.292);
+    addBox(backPanelGrp, 0.556, 1.56, 0.006, matBeech, 0, 1.16, -0.281);
+    registerPart(backPanelGrp, {
+      category: 'التكسية الخارجية',
+      name: 'لوح الضهر (سمك 2 سم)',
+      dim: '56 × 196.5 × سمك 2 سم',
+      mat: 'لوح 2 سم قشرة ودهان + تكسية زان بالداخل',
+      note: 'يمر من خلفه مسار أسلاك محول الـ LED 12V والشاشة الديجيتال.'
+    }, new THREE.Vector3(0, 0, -0.35), true);
+
+    // 5. Top Cap + Digital Display + Ceiling LED
+    const topGrp = new THREE.Group();
+    addBox(topGrp, 0.60, 0.02, 0.60, matBlackWood, 0, 1.99, 0);
+    addBox(topGrp, 0.56, 0.05, 0.02, matBlackWood, 0, 1.955, 0.29);
+    // Digital Display top-right
+    addBox(topGrp, 0.085, 0.032, 0.01, matAlum, 0.19, 1.955, 0.302);
+    addBox(topGrp, 0.055, 0.016, 0.004, matRedLed, 0.19, 1.955, 0.307);
+    // Top interior ceiling under-LED
+    addBox(topGrp, 0.44, 0.008, 0.015, matLedWarm, 0, 1.926, 0.05);
+    registerPart(topGrp, {
+      category: 'السقف والتحكم',
+      name: 'السقف العلوي + الشاشة الديجيتال',
+      dim: '60 × 60 × سمك 2 سم (واجهة علوية 5 سم)',
+      mat: 'خشب دهان أسود مط + شاشة حرارة/رطوبة ديجيتال',
+      note: 'الشاشة الديجيتال أعلى اليمين، ومخفي بالسقف محول الـ LED 12V.'
+    }, new THREE.Vector3(0, 0.28, 0), true);
+
+    // 6. Single Matte-Black Aluminum Glass Door (Right Hinged, LEFT Handle, Front-Face LED Halo)
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(0.275, 0.355, 0.29); // Right hinge axis!
+
+    const doorFrameGrp = new THREE.Group();
+    // Door spans from localX = -0.55 to 0, localY = 0 to 1.565
+    const dw = 0.55, dh = 1.565, fThick = 0.036, fDepth = 0.028;
+    // Left, Right, Top, Bottom aluminum frame bars
+    addBox(doorFrameGrp, fThick, dh, fDepth, matAlum, -dw + fThick / 2, dh / 2, 0);
+    addBox(doorFrameGrp, fThick, dh, fDepth, matAlum, -fThick / 2, dh / 2, 0);
+    addBox(doorFrameGrp, dw - fThick * 2, fThick, fDepth, matAlum, -dw / 2, dh - fThick / 2, 0);
+    addBox(doorFrameGrp, dw - fThick * 2, fThick, fDepth, matAlum, -dw / 2, fThick / 2, 0);
+
+    // Clear glass pane
+    addBox(doorFrameGrp, dw - fThick * 2, dh - fThick * 2, 0.006, matGlass, -dw / 2, dh / 2, 0);
+
+    // Front-face Warm LED Perimeter Halo (embedded on front face of door frame)
+    const ledInset = 0.018;
+    const ledW = dw - ledInset * 2, ledH = dh - ledInset * 2;
+    const ledZ = fDepth / 2 + 0.002;
+    addBox(doorFrameGrp, 0.007, ledH, 0.004, matLedWarm, -dw + ledInset, dh / 2, ledZ);
+    addBox(doorFrameGrp, 0.007, ledH, 0.004, matLedWarm, -ledInset, dh / 2, ledZ);
+    addBox(doorFrameGrp, ledW, 0.007, 0.004, matLedWarm, -dw / 2, dh - ledInset, ledZ);
+    addBox(doorFrameGrp, ledW, 0.007, 0.004, matLedWarm, -dw / 2, ledInset, ledZ);
+
+    // LEFT-SIDE Vertical Door Handle
+    addBox(doorFrameGrp, 0.018, 0.20, 0.028, matHandle, -dw + 0.014, dh * 0.48, fDepth / 2 + 0.016);
+    // Right hinges
+    addBox(doorFrameGrp, 0.012, 0.05, 0.016, matSteel, 0.004, dh * 0.14, -0.005);
+    addBox(doorFrameGrp, 0.012, 0.05, 0.016, matSteel, 0.004, dh * 0.86, -0.005);
+
+    doorPivot.add(doorFrameGrp);
+    registerPart(doorPivot, {
+      category: 'الباب الألوميتال',
+      name: 'ضلفة واحدة ألوميتال + ليد وورم محيطي',
+      dim: 'عرض 55 × ارتفاع 156.5 سم (مقبض يسار)',
+      mat: 'قطاع ألوميتال أسود مط + زجاج سيكوريت + ليد 3000K على الوش',
+      note: 'المفصلات يمين والمقبض يسار، وشريط الليد مدمج في وش إطار الألوميتال.'
+    }, new THREE.Vector3(0, 0, 0.42), false);
+
+    // 7. Bottom Single Handle-less Push-to-Open Drawer (34 cm height)
+    const drawerGrp = new THREE.Group();
+    // Smooth recessed-panel handle-less face (Y: 0.015 .. 0.340)
+    addBox(drawerGrp, 0.596, 0.323, 0.02, matBlackWood, 0, 0.1765, 0.288);
+    // Recessed decorative frame border (no handle!)
+    addBox(drawerGrp, 0.52, 0.25, 0.006, matAlum, 0, 0.1765, 0.296);
+    addBox(drawerGrp, 0.46, 0.19, 0.008, matBlackWood, 0, 0.1765, 0.297);
+    // Deep drawer box
+    addBox(drawerGrp, 0.51, 0.016, 0.50, matBeech, 0, 0.045, 0.02); // bottom
+    addBox(drawerGrp, 0.016, 0.24, 0.50, matBeech, -0.247, 0.165, 0.02); // left side
+    addBox(drawerGrp, 0.016, 0.24, 0.50, matBeech, 0.247, 0.165, 0.02); // right side
+    addBox(drawerGrp, 0.478, 0.24, 0.016, matBeech, 0, 0.165, -0.222); // back
+    // Heavy-duty Push-to-Open side slide rails
+    addBox(drawerGrp, 0.012, 0.036, 0.48, matSteel, -0.26, 0.14, 0.02);
+    addBox(drawerGrp, 0.012, 0.036, 0.48, matSteel, 0.26, 0.14, 0.02);
+
+    registerPart(drawerGrp, {
+      category: 'التخزين السفلي (بدون وزرة)',
+      name: 'درج واحد كامل — نظام تاتش (بدون مقبض)',
+      dim: 'عرض 60 × ارتفاع 34 × عمق 60 سم',
+      mat: 'واجهة برواز غاطس أسود مط + مجرى تقيل تاتش (Push-to-Open)',
+      note: 'يفتح ويقفل بالضغط (تاتش) بدون مقبض، ويُترك خلوص 1–1.5 سم أسفله عن البلاط.'
+    }, new THREE.Vector3(0, 0, 0.46), false);
+
+    // 8. Dynamic Shelves Builder (5 or 6 identical tilted slatted beech shelves + under-shelf LED)
+    let shelfParts = [];
+    let currentShelfCount = 6;
+
+    function buildShelves(count) {
+      // Remove existing shelves
+      for (const sp of shelfParts) {
+        cabinetRoot.remove(sp.group);
+        const idx = partGroups.indexOf(sp);
+        if (idx > -1) partGroups.splice(idx, 1);
+      }
+      shelfParts = [];
+      currentShelfCount = count;
+
+      const shelfTiltRad = Math.atan2(0.10, 0.48); // 10 cm rise over ~48 cm depth
+      const yStart = count === 6 ? 0.46 : 0.48;
+      const pitch = count === 6 ? 0.25 : 0.31;
+
+      for (let i = 0; i < count; i++) {
+        const shelfGrp = new THREE.Group();
+        const tiltGrp = new THREE.Group();
+        tiltGrp.rotation.x = shelfTiltRad; // Front (+Z) is lower, Back (-Z) is +10cm higher!
+
+        // Left & right beech frame rails
+        addBox(tiltGrp, 0.025, 0.022, 0.48, matBeech, -0.258, 0, 0);
+        addBox(tiltGrp, 0.025, 0.022, 0.48, matBeech, 0.258, 0, 0);
+        // 6 horizontal slats with gaps (شرائح أفقية مفرغة)
+        for (let s = 0; s < 6; s++) {
+          const sz = -0.20 + s * 0.078;
+          addBox(tiltGrp, 0.495, 0.018, 0.052, matBeech, 0, 0, sz);
+        }
+        // Front stopper lip (2.5 cm)
+        addBox(tiltGrp, 0.541, 0.036, 0.018, matBeech, 0, 0.01, 0.242);
+
+        // Hidden Under-Shelf Warm 3000K LED strip underneath the shelf
+        addBox(tiltGrp, 0.46, 0.007, 0.014, matLedWarm, 0, -0.013, 0.08);
+
+        shelfGrp.add(tiltGrp);
+        shelfGrp.position.set(0, yStart + i * pitch, -0.015);
+
+        const expVec = new THREE.Vector3(
+          (i % 2 === 0 ? 0.14 : -0.14),
+          (i - (count - 1) / 2) * 0.08,
+          0.35 + i * 0.04
+        );
+
+        const entry = registerPart(shelfGrp, {
+          category: `رف زان متماثل (${i + 1} من ${count})`,
+          name: `رف مخبوزات زان شرائح مفرغة #${i + 1}`,
+          dim: `عرض صافي ~54 × عمق 48 سم (ميلان +10 سم للخلف)`,
+          mat: 'خشب زان طبيعي + شفة 2.5 سم + شريط LED وورم أسفله',
+          note: `المسافة بين كل رف والتاني ${count === 6 ? '25 سم' : '31 سم'}. كل الأرفف متماثلة تماماً بدون فواصل رأسية.`
+        }, expVec, false);
+
+        shelfParts.push(entry);
+      }
+
+      document.getElementById('lbl-shelves').textContent = count === 6 ? '6 أرفف (25 سم)' : '5 أرفف (31 سم)';
+      document.getElementById('subtitle-spec').textContent = `60 × 60 × 200 سم • ${count} أرفف • درج تاتش`;
+      applyExplode(Number(document.getElementById('explode-slider').value) / 100);
+    }
+
+    buildShelves(6);
+
+    // --- Interactive State ---
+    let targetExplode = 0, currentExplode = 0;
+    let doorOpen = false, doorAngle = 0;
+    let drawerOpen = false, drawerSlide = 0;
+    let ledOn = true, xrayOn = false, dimsOn = true;
+    let camTween = null;
+
+    function applyExplode(t) {
+      for (const p of partGroups) {
+        p.group.position.copy(p.basePos).addScaledVector(p.explodeVec, t);
+      }
+    }
+
+    // --- Press-and-Hold Game-Style Inspector ---
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const holdRing = document.getElementById('hold-ring');
+    const holdCircle = document.getElementById('hold-circle');
+    const partCard = document.getElementById('part-card');
+    const holdHint = document.getElementById('hold-hint');
+
+    let holdTimer = null, holdRaf = null, holdStart = 0;
+    let downPos = { x: 0, y: 0 }, isHolding = false, selectedPart = null;
+    const HOLD_MS = 320;
+    const CIRCUMFERENCE = 2 * Math.PI * 26;
+
+    function clearHold() {
+      isHolding = false;
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (holdRaf) { cancelAnimationFrame(holdRaf); holdRaf = null; }
+      holdRing.style.display = 'none';
+      holdCircle.style.strokeDashoffset = CIRCUMFERENCE;
+    }
+
+    function pickPart(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(cabinetRoot.children, true).filter(h => h.object.visible && h.object.parent?.visible);
+      for (const hit of hits) {
+        let obj = hit.object;
+        while (obj && !obj.userData.partMeta) obj = obj.parent;
+        if (obj && obj.visible && obj.userData.partMeta) return obj;
+      }
+      return null;
+    }
+
+    function showPartCard(partGroup) {
+      selectedPart = partGroup;
+      const m = partGroup.userData.partMeta;
+      document.getElementById('pc-category').textContent = m.category;
+      document.getElementById('pc-name').textContent = m.name;
+      document.getElementById('pc-dim').textContent = m.dim;
+      document.getElementById('pc-mat').textContent = m.mat;
+      document.getElementById('pc-note').textContent = m.note;
+      partCard.style.display = 'block';
+      holdHint.style.opacity = '0';
+      if (navigator.vibrate) navigator.vibrate(25);
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      downPos = { x: e.clientX, y: e.clientY };
+      const hitPart = pickPart(e.clientX, e.clientY);
+      if (!hitPart) return;
+
+      isHolding = true;
+      holdStart = performance.now();
+      holdRing.style.left = e.clientX + 'px';
+      holdRing.style.top = e.clientY + 'px';
+      holdRing.style.display = 'block';
+
+      function animRing(now) {
+        if (!isHolding) return;
+        const p = Math.min(1, (now - holdStart) / HOLD_MS);
+        holdCircle.style.strokeDashoffset = CIRCUMFERENCE * (1 - p);
+        if (p < 1) holdRaf = requestAnimationFrame(animRing);
+      }
+      holdRaf = requestAnimationFrame(animRing);
+
+      holdTimer = setTimeout(() => {
+        if (isHolding) {
+          clearHold();
+          showPartCard(hitPart);
+        }
+      }, HOLD_MS);
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!isHolding) return;
+      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      if (dist > 10) clearHold();
+    });
+    window.addEventListener('pointerup', clearHold);
+    window.addEventListener('pointercancel', clearHold);
+
+    // Part card actions
+    document.getElementById('pc-close').onclick = () => { partCard.style.display = 'none'; };
+    document.getElementById('pc-hide').onclick = () => {
+      if (selectedPart) {
+        selectedPart.visible = false;
+        partCard.style.display = 'none';
+      }
+    };
+    function showAllParts() {
+      for (const p of partGroups) p.group.visible = true;
+      xrayOn = false;
+      document.getElementById('btn-xray').classList.remove('on');
+      document.getElementById('lbl-xray').textContent = 'عادي';
+    }
+    document.getElementById('pc-show-all').onclick = showAllParts;
+    document.getElementById('btn-show-all-parts').onclick = showAllParts;
+
+    // --- UI Controls ---
+    const explodeSlider = document.getElementById('explode-slider');
+    const explodeVal = document.getElementById('explode-val');
+    explodeSlider.addEventListener('input', () => {
+      targetExplode = Number(explodeSlider.value) / 100;
+      explodeVal.textContent = explodeSlider.value + '%';
+    });
+
+    document.getElementById('btn-collapse').onclick = () => {
+      const dock = document.getElementById('bottom-dock');
+      dock.classList.toggle('collapsed');
+      document.getElementById('btn-collapse').textContent = dock.classList.contains('collapsed') ? 'الأدوات ▴' : 'الأدوات ▾';
+    };
+
+    document.getElementById('btn-shelves').onclick = () => {
+      buildShelves(currentShelfCount === 6 ? 5 : 6);
+    };
+
+    document.getElementById('btn-door').onclick = () => {
+      doorOpen = !doorOpen;
+      const btn = document.getElementById('btn-door');
+      btn.classList.toggle('on', doorOpen);
+      document.getElementById('lbl-door').textContent = doorOpen ? 'مفتوح' : 'مقفول';
+    };
+
+    document.getElementById('btn-drawer').onclick = () => {
+      drawerOpen = !drawerOpen;
+      const btn = document.getElementById('btn-drawer');
+      btn.classList.toggle('on', drawerOpen);
+      document.getElementById('lbl-drawer').textContent = drawerOpen ? 'مفتوح (تاتش)' : 'مقفول';
+    };
+
+    document.getElementById('btn-led').onclick = () => {
+      ledOn = !ledOn;
+      matLedWarm.emissiveIntensity = ledOn ? 2.3 : 0.05;
+      matLedWarm.color.setHex(ledOn ? 0xfff3d1 : 0x4b5563);
+      for (const l of interiorLights) l.intensity = ledOn ? 0.65 : 0;
+      document.getElementById('btn-led').classList.toggle('on', ledOn);
+      document.getElementById('lbl-led').textContent = ledOn ? 'شغّال 3000K' : 'مطفي';
+    };
+
+    document.getElementById('btn-xray').onclick = () => {
+      xrayOn = !xrayOn;
+      for (const p of partGroups) {
+        if (p.isCladding) p.group.visible = !xrayOn;
+      }
+      document.getElementById('btn-xray').classList.toggle('on', xrayOn);
+      document.getElementById('lbl-xray').textContent = xrayOn ? 'الشاسيه ظاهر' : 'عادي';
+    };
+
+    document.getElementById('btn-dims').onclick = () => {
+      dimsOn = !dimsOn;
+      document.getElementById('btn-dims').classList.toggle('on', dimsOn);
+      document.getElementById('lbl-dims').textContent = dimsOn ? 'ظاهرة' : 'مخفية';
+    };
+
+    document.getElementById('btn-reset').onclick = () => {
+      explodeSlider.value = 0; targetExplode = 0; explodeVal.textContent = '0%';
+      doorOpen = false; document.getElementById('btn-door').classList.remove('on'); document.getElementById('lbl-door').textContent = 'مقفول';
+      drawerOpen = false; document.getElementById('btn-drawer').classList.remove('on'); document.getElementById('lbl-drawer').textContent = 'مقفول';
+      showAllParts();
+      partCard.style.display = 'none';
+      setCameraPreset('iso');
+    };
+
+    // Camera Presets
+    function getPreset(key) {
+      const s = window.innerHeight > window.innerWidth ? 1.58 : 1.0;
+      const ty = window.innerHeight > window.innerWidth ? 0.85 : 1.0;
+      const map = {
+        iso:   { pos: new THREE.Vector3(1.55 * s, 1.35, 2.25 * s), target: new THREE.Vector3(0, ty, 0) },
+        front: { pos: new THREE.Vector3(0, 1.05, 2.65 * s),        target: new THREE.Vector3(0, ty, 0) },
+        side:  { pos: new THREE.Vector3(2.65 * s, 1.05, 0),        target: new THREE.Vector3(0, ty, 0) },
+        top:   { pos: new THREE.Vector3(0, 3.2 * s, 0.35),         target: new THREE.Vector3(0, 1.0, 0) }
+      };
+      return map[key];
+    }
+
+    function setCameraPreset(key) {
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
+      const p = getPreset(key);
+      camTween = {
+        startPos: camera.position.clone(),
+        endPos: p.pos.clone(),
+        startTgt: controls.target.clone(),
+        endTgt: p.target.clone(),
+        t: 0
+      };
+    }
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.onclick = () => setCameraPreset(btn.dataset.cam);
+    });
+
+    // Live .GLB Export
+    document.getElementById('btn-export-glb').onclick = () => {
+      const exporter = new GLTFExporter();
+      exporter.parse(cabinetRoot, (res) => {
+        const blob = new Blob([res], { type: 'model/gltf-binary' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `bakery-cabinet-${currentShelfCount}-shelves.glb`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, (err) => console.error(err), { binary: true });
+    };
+
+    // 3D Projected Dimension Labels
+    const dimPoints = [
+      { el: document.getElementById('dim-h'), pos: new THREE.Vector3(0.42, 1.05, 0.30) },
+      { el: document.getElementById('dim-w'), pos: new THREE.Vector3(0, 2.12, 0.30) },
+      { el: document.getElementById('dim-d'), pos: new THREE.Vector3(0.38, 0.08, 0) },
+      { el: document.getElementById('dim-drawer'), pos: new THREE.Vector3(-0.42, 0.18, 0.30) }
+    ];
+
+    function updateDimLabels() {
+      const w = window.innerWidth, h = window.innerHeight;
+      for (const d of dimPoints) {
+        if (!dimsOn) { d.el.style.display = 'none'; continue; }
+        const v = d.pos.clone().project(camera);
+        if (v.z > 1) { d.el.style.display = 'none'; continue; }
+        d.el.style.display = 'block';
+        d.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+        d.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+      }
+    }
+
+    // Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Render Loop
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Smooth Explode
+      if (Math.abs(targetExplode - currentExplode) > 0.001) {
+        currentExplode += (targetExplode - currentExplode) * 0.14;
+        applyExplode(currentExplode);
+      }
+
+      // Smooth Door Swing (Right hinge -> +1.72 rad swings out to the right!)
+      const targetDoorAngle = doorOpen ? 1.72 : 0;
+      doorAngle += (targetDoorAngle - doorAngle) * 0.12;
+      doorPivot.rotation.y = doorAngle;
+
+      // Smooth Drawer Slide
+      const targetSlide = drawerOpen ? 0.42 : 0;
+      drawerSlide += (targetSlide - drawerSlide) * 0.12;
+      const baseDrawerZ = drawerGrp.userData.baseZ ?? 0;
+      drawerGrp.position.z = partGroups.find(p => p.group === drawerGrp).basePos.z +
+        partGroups.find(p => p.group === drawerGrp).explodeVec.z * currentExplode + drawerSlide;
+
+      // Smooth Camera Tween
+      if (camTween) {
+        camTween.t += 0.08;
+        const ease = 1 - Math.pow(1 - Math.min(1, camTween.t), 3);
+        camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+        controls.target.lerpVectors(camTween.startTgt, camTween.endTgt, ease);
+        if (camTween.t >= 1) camTween = null;
+      }
+
+      controls.update();
+      updateDimLabels();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

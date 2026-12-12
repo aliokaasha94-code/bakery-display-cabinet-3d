@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>مخطط تنفيذي (خيار ب: 6 أرفف) - وحدة عرض Bakery</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f4f6f8;
+      font-family: "Segoe UI", "Tahoma", "Cairo", Arial, sans-serif;
+      color: #111827;
+      width: 2200px;
+      height: 1450px;
+      padding: 24px 28px;
+      overflow: hidden;
+    }
+    .sheet {
+      width: 100%; height: 100%;
+      background: #ffffff;
+      border: 2.5px solid #1e293b;
+      border-radius: 6px;
+      display: flex; flex-direction: column;
+      padding: 18px 22px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: stretch;
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 12px; margin-bottom: 14px; gap: 20px;
+    }
+    .title-area { flex: 1.45; display: flex; flex-direction: column; justify-content: center; }
+    .title-area .badge {
+      display: inline-block; background: #065f46; color: #fef3c7;
+      font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 4px;
+      width: fit-content; margin-bottom: 6px;
+    }
+    .title-area h1 { font-size: 27px; font-weight: 800; color: #0f172a; line-height: 1.25; }
+    .title-area p { font-size: 14.5px; color: #475569; margin-top: 4px; font-weight: 600; }
+    .meta-grid {
+      flex: 1.55; display: grid; grid-template-columns: repeat(4, 1fr);
+      border: 1.5px solid #334155; border-radius: 4px; overflow: hidden; background: #f8fafc;
+    }
+    .meta-cell {
+      padding: 8px 12px; border-left: 1px solid #cbd5e1;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .meta-cell:last-child { border-left: none; }
+    .meta-label { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 3px; }
+    .meta-val { font-size: 15.5px; color: #0f172a; font-weight: 800; }
+    .meta-val.highlight { color: #065f46; }
+
+    .main-grid {
+      flex: 1; display: grid; grid-template-columns: 1fr 1.05fr 1.15fr;
+      gap: 18px; min-height: 0;
+    }
+    .panel {
+      border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ffffff;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .panel-title {
+      background: #1e293b; color: #ffffff; padding: 9px 14px;
+      font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+    }
+    .panel-title span.sub { font-size: 13px; color: #fcd34d; font-weight: 600; }
+    .svg-wrap {
+      flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+      background:
+        linear-gradient(to right, rgba(226, 232, 240, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(226, 232, 240, 0.35) 1px, transparent 1px);
+      background-size: 24px 24px; padding: 8px;
+    }
+    .svg-wrap svg { max-width: 100%; max-height: 100%; }
+
+    .col3-stack { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+    .plan-panel { flex: 0 0 420px; }
+    .notes-panel {
+      flex: 1; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #ecfdf5;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .notes-panel .panel-title { background: #065f46; color: #ffffff; }
+    .notes-body { padding: 11px 15px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+    .spec-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+      background: #ffffff; border: 1px solid #059669; margin-bottom: 2px;
+    }
+    .spec-table th, .spec-table td { border: 1px solid #a7f3d0; padding: 5.5px 10px; text-align: right; }
+    .spec-table th { background: #d1fae5; color: #064e3b; font-weight: 800; width: 32%; }
+    .spec-table td { color: #1e293b; font-weight: 600; }
+    .note-item {
+      display: flex; align-items: flex-start; gap: 9px;
+      font-size: 13.3px; line-height: 1.42; color: #1f2937; font-weight: 600;
+      background: #ffffff; padding: 6.5px 10px; border-radius: 5px;
+      border-right: 4px solid #059669; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .note-num {
+      flex: 0 0 21px; height: 21px; background: #065f46; color: #ffffff;
+      border-radius: 50%; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; margin-top: 1px;
+    }
+    .legend-bar {
+      display: flex; gap: 18px; align-items: center; justify-content: center;
+      padding: 7px 14px; border-top: 1px solid #e2e8f0; background: #f8fafc;
+      font-size: 13px; font-weight: 700; color: #334155; margin-top: 10px; border-radius: 4px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .swatch { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #334155; display: inline-block; }
+    svg text { font-family: "Segoe UI", "Tahoma", Arial, sans-serif; }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="header">
+      <div class="title-area">
+        <span class="badge">خيار (ب) — 6 أرفف متماثلة (سعة عرض +20%، مسافة 25 سم) | المقاسات بالسنتيمتر</span>
+        <h1>وحدة عرض مخبوزات Bakery — 6 أرفف + ضلفة واحدة + درج تاتش سفلي</h1>
+        <p>مقبض الباب يسار • ليد وورم على وجه الباب الألوميتال + شرائط ليد وورم أسفل كل رف • درج بدون مقبض (نظام تاتش Push-to-Open)</p>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-cell">
+          <span class="meta-label">الأبعاد الخارجية الكلية</span>
+          <span class="meta-val highlight">200 × 60 × 60 سم</span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label">الأرفف الزان (العدد)</span>
+          <span class="meta-val highlight">6 أرفف (25 سم بين كل رف)</span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label">الدرج السفلي (تاتش)</span>
+          <span class="meta-val">درج 1 — ارتفاع 34 سم</span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label">الهيكل والتكسية</span>
+          <span class="meta-val">قوائم 5×5 + ألواح 2 سم</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Column 1: Front Elevation (6 Shelves @ 25cm = 105px pitch) -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>1. الواجهة الأمامية (Front Elevation)</span>
+          <span class="sub">6 أرفف • مقبض يسار • درج تاتش</span>
+        </div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 600 1020" width="100%" height="100%">
+            <defs>
+              <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+              </marker>
+              <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+              </marker>
+              <filter id="ledGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <line x1="90" y1="920" x2="510" y2="920" stroke="#475569" stroke-width="2.5"/>
+            <text x="300" y="948" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">منسوب الأرضية (بدون وزرة — خلوص 1–1.5 سم أسفل الدرج)</text>
+
+            <rect x="170" y="80" width="252" height="840" fill="#1f2937" stroke="#0f172a" stroke-width="2.5"/>
+            <rect x="191" y="101" width="210" height="655" fill="#fff7ed" stroke="#92400e" stroke-width="1.5"/>
+            <rect x="197" y="102" width="198" height="4" fill="#f59e0b" filter="url(#ledGlow)"/>
+
+            <!-- 6 Identical Slatted Beech Shelves (25 cm = 105 px pitch) -->
+            <!-- Shelf 1: back=177, front=219 -->
+            <!-- Shelf 2: back=282, front=324 -->
+            <!-- Shelf 3: back=387, front=429 -->
+            <!-- Shelf 4: back=492, front=534 -->
+            <!-- Shelf 5: back=597, front=639 -->
+            <!-- Shelf 6: back=702, front=744 -->
+            <g id="shelves-6">
+              <!-- Shelf 1 -->
+              <rect x="193" y="177" width="206" height="42" fill="#e7b98a" stroke="#92400e" stroke-width="1.2"/>
+              <line x1="201" y1="186" x2="391" y2="186" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="195" x2="391" y2="195" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="204" x2="391" y2="204" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <rect x="193" y="215" width="206" height="8" fill="#c28246" stroke="#78350f" stroke-width="1"/>
+              <rect x="198" y="224" width="196" height="4" fill="#f59e0b"/>
+
+              <!-- Shelf 2 -->
+              <rect x="193" y="282" width="206" height="42" fill="#e7b98a" stroke="#92400e" stroke-width="1.2"/>
+              <line x1="201" y1="291" x2="391" y2="291" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="300" x2="391" y2="300" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="309" x2="391" y2="309" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <rect x="193" y="320" width="206" height="8" fill="#c28246" stroke="#78350f" stroke-width="1"/>
+              <rect x="198" y="329" width="196" height="4" fill="#f59e0b"/>
+
+              <!-- Shelf 3 -->
+              <rect x="193" y="387" width="206" height="42" fill="#e7b98a" stroke="#92400e" stroke-width="1.2"/>
+              <line x1="201" y1="396" x2="391" y2="396" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="405" x2="391" y2="405" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="414" x2="391" y2="414" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <rect x="193" y="425" width="206" height="8" fill="#c28246" stroke="#78350f" stroke-width="1"/>
+              <rect x="198" y="434" width="196" height="4" fill="#f59e0b"/>
+
+              <!-- Shelf 4 -->
+              <rect x="193" y="492" width="206" height="42" fill="#e7b98a" stroke="#92400e" stroke-width="1.2"/>
+              <line x1="201" y1="501" x2="391" y2="501" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="510" x2="391" y2="510" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="519" x2="391" y2="519" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <rect x="193" y="530" width="206" height="8" fill="#c28246" stroke="#78350f" stroke-width="1"/>
+              <rect x="198" y="539" width="196" height="4" fill="#f59e0b"/>
+
+              <!-- Shelf 5 -->
+              <rect x="193" y="597" width="206" height="42" fill="#e7b98a" stroke="#92400e" stroke-width="1.2"/>
+              <line x1="201" y1="606" x2="391" y2="606" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="615" x2="391" y2="615" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="624" x2="391" y2="624" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <rect x="193" y="635" width="206" height="8" fill="#c28246" stroke="#78350f" stroke-width="1"/>
+              <rect x="198" y="644" width="196" height="4" fill="#f59e0b"/>
+
+              <!-- Shelf 6 (Bottom, zero dead gap) -->
+              <rect x="193" y="702" width="206" height="42" fill="#e7b98a" stroke="#92400e" stroke-width="1.2"/>
+              <line x1="201" y1="711" x2="391" y2="711" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="720" x2="391" y2="720" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <line x1="201" y1="729" x2="391" y2="729" stroke="#92400e" stroke-width="2.4" stroke-dasharray="14,5"/>
+              <rect x="193" y="740" width="206" height="8" fill="#c28246" stroke="#78350f" stroke-width="1"/>
+            </g>
+
+            <!-- Door + Front-Face LED + LEFT Handle -->
+            <rect x="180" y="90" width="232" height="677" rx="12" fill="none" stroke="#111827" stroke-width="11"/>
+            <rect x="180" y="90" width="232" height="677" rx="12" fill="none" stroke="#fbbf24" stroke-width="2.8" filter="url(#ledGlow)"/>
+            <rect x="176" y="385" width="12" height="90" rx="3" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>
+
+            <!-- Digital Display Top-Right -->
+            <rect x="368" y="83" width="38" height="14" rx="2" fill="#090d16" stroke="#64748b" stroke-width="1"/>
+            <text x="387" y="94" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ef4444">18</text>
+
+            <!-- Handle-less Push-to-Open Drawer -->
+            <rect x="172" y="777" width="248" height="137" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+            <rect x="186" y="791" width="220" height="109" fill="#111827" stroke="#334155" stroke-width="1.8"/>
+            <text x="296" y="837" text-anchor="middle" font-size="15.5" font-weight="800" fill="#f8fafc">درج واحد كامل — نظام تاتش</text>
+            <text x="296" y="859" text-anchor="middle" font-size="12.5" font-weight="700" fill="#94a3b8">(Push-to-Open — بدون مقبض)</text>
+            <text x="296" y="882" text-anchor="middle" font-size="13" font-weight="700" fill="#fcd34d">ارتفاع 34 سم × عرض 60 سم</text>
+
+            <!-- DIMENSIONS RIGHT -->
+            <line x1="422" y1="80" x2="476" y2="80" stroke="#1d4ed8" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="422" y1="777" x2="476" y2="777" stroke="#1d4ed8" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="466" y1="83" x2="466" y2="774" stroke="#1d4ed8" stroke-width="2" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+            <rect x="434" y="410" width="66" height="38" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2"/>
+            <text x="467" y="427" text-anchor="middle" font-size="14" font-weight="800" fill="#1e40af">166 سم</text>
+            <text x="467" y="443" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">عرض زجاج</text>
+
+            <line x1="422" y1="920" x2="476" y2="920" stroke="#dc2626" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="466" y1="780" x2="466" y2="917" stroke="#dc2626" stroke-width="2" marker-start="url(#arr-r)" marker-end="url(#arr-r)"/>
+            <rect x="434" y="832" width="66" height="36" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/>
+            <text x="467" y="848" text-anchor="middle" font-size="14" font-weight="800" fill="#b91c1c">34 سم</text>
+            <text x="467" y="863" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">درج تاتش</text>
+
+            <line x1="476" y1="80" x2="546" y2="80" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="476" y1="920" x2="546" y2="920" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="536" y1="83" x2="536" y2="917" stroke="#0f172a" stroke-width="2.5" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+            <rect x="498" y="478" width="76" height="44" rx="4" fill="#0f172a"/>
+            <text x="536" y="498" text-anchor="middle" font-size="16" font-weight="800" fill="#fbbf24">200 سم</text>
+            <text x="536" y="516" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">الارتفاع الكلي</text>
+
+            <!-- TOP WIDTH -->
+            <line x1="170" y1="40" x2="170" y2="80" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="422" y1="40" x2="422" y2="80" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="173" y1="48" x2="419" y2="48" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+            <rect x="242" y="25" width="108" height="28" rx="4" fill="#0f172a"/>
+            <text x="296" y="44" text-anchor="middle" font-size="15" font-weight="800" fill="#fbbf24">عرض 60 سم</text>
+
+            <!-- CALLOUTS LEFT -->
+            <line x1="387" y1="83" x2="387" y2="15" stroke="#dc2626" stroke-width="1.5"/>
+            <text x="455" y="18" text-anchor="middle" font-size="12.5" font-weight="800" fill="#dc2626">شاشة ديجيتال (حرارة/رطوبة)</text>
+
+            <line x1="180" y1="145" x2="136" y2="145" stroke="#d97706" stroke-width="1.8"/>
+            <rect x="4" y="120" width="134" height="50" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+            <text x="71" y="138" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e">باب ألوميتال أسود</text>
+            <text x="71" y="154" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">ليد وورم على وجه الباب</text>
+            <text x="71" y="166" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">(زي ثلاجة المشروبات)</text>
+
+            <line x1="198" y1="226" x2="136" y2="226" stroke="#b45309" stroke-width="1.8"/>
+            <rect x="4" y="207" width="134" height="38" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
+            <text x="71" y="224" text-anchor="middle" font-size="11.8" font-weight="800" fill="#92400e">شريط LED وورم 3000K</text>
+            <text x="71" y="239" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">مخفي أسفل كل رف</text>
+
+            <line x1="193" y1="303" x2="136" y2="303" stroke="#065f46" stroke-width="1.8"/>
+            <rect x="4" y="275" width="134" height="56" rx="4" fill="#d1fae5" stroke="#059669" stroke-width="1.3"/>
+            <text x="71" y="293" text-anchor="middle" font-size="12.5" font-weight="800" fill="#064e3b">6 أرفف زان متماثلة</text>
+            <text x="71" y="309" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">شرائح أفقية مفرغة</text>
+            <text x="71" y="324" text-anchor="middle" font-size="11" font-weight="700" fill="#b91c1c">(بدون فواصل رأسية)</text>
+
+            <line x1="176" y1="430" x2="136" y2="430" stroke="#334155" stroke-width="1.5"/>
+            <rect x="4" y="411" width="134" height="36" rx="4" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+            <text x="71" y="434" text-anchor="middle" font-size="12" font-weight="800" fill="#1e293b">مقبض ألوميتال (يسار)</text>
+
+            <line x1="193" y1="534" x2="148" y2="534" stroke="#1d4ed8" stroke-width="1" stroke-dasharray="2,2"/>
+            <line x1="193" y1="639" x2="148" y2="639" stroke="#1d4ed8" stroke-width="1" stroke-dasharray="2,2"/>
+            <line x1="154" y1="537" x2="154" y2="636" stroke="#1d4ed8" stroke-width="1.8" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+            <rect x="20" y="568" width="126" height="36" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2"/>
+            <text x="83" y="583" text-anchor="middle" font-size="12" font-weight="800" fill="#1e40af">المسافة 25 سم</text>
+            <text x="83" y="598" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">بين كل رف والتاني</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Column 2: Side Cross-Section (6 Shelves @ 25cm pitch) -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>2. قطاع جانبي تفصيلي (Side Section)</span>
+          <span class="sub">عمق 60 × ارتفاع 200 سم (6 أرفف × ميلان 10 سم)</span>
+        </div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 620 1020" width="100%" height="100%">
+            <defs>
+              <marker id="arr-b2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+              </marker>
+              <marker id="arr-r2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+              </marker>
+            </defs>
+
+            <line x1="80" y1="920" x2="540" y2="920" stroke="#475569" stroke-width="2.5"/>
+            <text x="300" y="948" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">الاتجاه: اليسار خلف التلاجة (تكسية 2 سم) — اليمين أمام (باب ألوميتال)</text>
+
+            <rect x="175" y="80" width="252" height="840" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+            <rect x="175" y="80" width="9" height="840" fill="#475569" stroke="#0f172a" stroke-width="1"/>
+            <rect x="184" y="80" width="21" height="840" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+            <rect x="184" y="80" width="222" height="21" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+            <rect x="184" y="756" width="222" height="21" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+            <rect x="406" y="80" width="12" height="697" fill="#334155" stroke="#0f172a" stroke-width="1"/>
+            <rect x="220" y="101" width="165" height="5" fill="#f59e0b"/>
+
+            <rect x="418" y="88" width="14" height="680" rx="3" fill="#111827" stroke="#0f172a" stroke-width="1.5"/>
+            <rect x="429" y="94" width="4" height="668" fill="#fbbf24"/>
+            <rect x="433" y="385" width="9" height="90" rx="2" fill="#64748b" stroke="#0f172a" stroke-width="1"/>
+
+            <!-- 6 Tilted Beech Shelves + Under-Shelf LEDs -->
+            <g id="side-shelves-6">
+              <!-- Shelf 1 -->
+              <polygon points="205,177 402,219 400,229 205,187" fill="#d99b60" stroke="#78350f" stroke-width="1.8"/>
+              <polygon points="220,191 385,226 384,230 219,195" fill="#f59e0b"/>
+              <rect x="398" y="209" width="7" height="20" fill="#92400e" stroke="#451a03" stroke-width="1"/>
+
+              <!-- Shelf 2 + Slope Callout -->
+              <polygon points="205,282 402,324 400,334 205,292" fill="#d99b60" stroke="#78350f" stroke-width="1.8"/>
+              <polygon points="220,296 385,331 384,335 219,300" fill="#f59e0b"/>
+              <rect x="398" y="314" width="7" height="20" fill="#92400e" stroke="#451a03" stroke-width="1"/>
+              <line x1="205" y1="324" x2="402" y2="324" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5,4"/>
+              <line x1="215" y1="284" x2="215" y2="322" stroke="#dc2626" stroke-width="2" marker-start="url(#arr-r2)" marker-end="url(#arr-r2)"/>
+              <rect x="223" y="293" width="94" height="24" rx="3" fill="#fef2f2" stroke="#dc2626" stroke-width="1"/>
+              <text x="270" y="310" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b91c1c">ميلان 10 سم</text>
+
+              <!-- Shelf 3 -->
+              <polygon points="205,387 402,429 400,439 205,397" fill="#d99b60" stroke="#78350f" stroke-width="1.8"/>
+              <polygon points="220,401 385,436 384,440 219,405" fill="#f59e0b"/>
+              <rect x="398" y="419" width="7" height="20" fill="#92400e" stroke="#451a03" stroke-width="1"/>
+
+              <!-- Shelf 4 -->
+              <polygon points="205,492 402,534 400,544 205,502" fill="#d99b60" stroke="#78350f" stroke-width="1.8"/>
+              <polygon points="220,506 385,541 384,545 219,510" fill="#f59e0b"/>
+              <rect x="398" y="524" width="7" height="20" fill="#92400e" stroke="#451a03" stroke-width="1"/>
+
+              <!-- Shelf 5 -->
+              <polygon points="205,597 402,639 400,649 205,607" fill="#d99b60" stroke="#78350f" stroke-width="1.8"/>
+              <polygon points="220,611 385,646 384,650 219,615" fill="#f59e0b"/>
+              <rect x="398" y="629" width="7" height="20" fill="#92400e" stroke="#451a03" stroke-width="1"/>
+
+              <!-- Shelf 6 -->
+              <polygon points="205,702 402,744 400,754 205,712" fill="#d99b60" stroke="#78350f" stroke-width="1.8"/>
+              <rect x="398" y="734" width="7" height="20" fill="#92400e" stroke="#451a03" stroke-width="1"/>
+            </g>
+
+            <!-- Handle-less Drawer Box -->
+            <rect x="208" y="782" width="206" height="126" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>
+            <rect x="215" y="840" width="190" height="12" rx="2" fill="#64748b" stroke="#1e293b" stroke-width="1.2"/>
+            <text x="311" y="826" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">صندوق الدرج العميق</text>
+            <text x="311" y="875" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">مجرى تقيل تاتش (Push-to-Open)</text>
+            <rect x="415" y="777" width="12" height="137" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+
+            <line x1="427" y1="914" x2="490" y2="914" stroke="#dc2626" stroke-width="1" stroke-dasharray="2,2"/>
+            <line x1="427" y1="920" x2="490" y2="920" stroke="#dc2626" stroke-width="1" stroke-dasharray="2,2"/>
+            <rect x="436" y="886" width="176" height="32" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/>
+            <text x="524" y="906" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b91c1c">خلوص 1–1.5 سم (بدون وزرة)</text>
+
+            <line x1="175" y1="40" x2="175" y2="80" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="427" y1="40" x2="427" y2="80" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+            <line x1="178" y1="48" x2="424" y2="48" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arr-b2)" marker-end="url(#arr-b2)"/>
+            <rect x="247" y="25" width="108" height="28" rx="4" fill="#0f172a"/>
+            <text x="301" y="44" text-anchor="middle" font-size="15" font-weight="800" fill="#fbbf24">عمق 60 سم</text>
+
+            <line x1="179" y1="180" x2="132" y2="180" stroke="#475569" stroke-width="1.5"/>
+            <rect x="10" y="160" width="124" height="38" rx="4" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+            <text x="72" y="177" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">تكسية ضهر 2 سم</text>
+            <text x="72" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">(قشرة + دهان)</text>
+
+            <line x1="194" y1="265" x2="136" y2="265" stroke="#1e293b" stroke-width="1.5"/>
+            <rect x="4" y="245" width="134" height="38" rx="4" fill="#e2e8f0" stroke="#334155" stroke-width="1.2"/>
+            <text x="71" y="262" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">قائم شاسيه 5×5 سم</text>
+            <text x="71" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">(خشب مرفعة 5 سم)</text>
+
+            <line x1="205" y1="397" x2="136" y2="397" stroke="#92400e" stroke-width="1.5"/>
+            <rect x="4" y="370" width="134" height="52" rx="4" fill="#fffbeb" stroke="#92400e" stroke-width="1.3"/>
+            <text x="71" y="389" text-anchor="middle" font-size="12" font-weight="800" fill="#78350f">الرف عالي من الخلف</text>
+            <text x="71" y="405" text-anchor="middle" font-size="12" font-weight="800" fill="#b91c1c">+10 سم عن الأمام</text>
+            <text x="71" y="419" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">لإبراز منتجات الـ Bakery</text>
+
+            <line x1="405" y1="219" x2="462" y2="219" stroke="#78350f" stroke-width="1.5"/>
+            <rect x="462" y="197" width="144" height="42" rx="4" fill="#fef3c7" stroke="#92400e" stroke-width="1.2"/>
+            <text x="534" y="215" text-anchor="middle" font-size="12.5" font-weight="800" fill="#78350f">شفة أمامية 2–2.5 سم</text>
+            <text x="534" y="231" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">لمنع انزلاق الصواني</text>
+
+            <line x1="340" y1="323" x2="462" y2="323" stroke="#d97706" stroke-width="1.5"/>
+            <rect x="462" y="301" width="148" height="42" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+            <text x="536" y="319" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e">شريط LED وورم 3000K</text>
+            <text x="536" y="335" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">أسفل كل رف من الداخل</text>
+
+            <line x1="431" y1="530" x2="462" y2="530" stroke="#d97706" stroke-width="1.5"/>
+            <rect x="462" y="503" width="148" height="52" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+            <text x="536" y="522" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e">باب ألوميتال زجاج</text>
+            <text x="536" y="538" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">+ ليد وورم على وجه الباب</text>
+            <text x="536" y="551" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">(محيطي زي ثلاجة المشروبات)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Column 3: Top Plan + Specs & Checklist -->
+      <div class="col3-stack">
+        <div class="panel plan-panel">
+          <div class="panel-title">
+            <span>3. مسقط أفقي (Top Plan View)</span>
+            <span class="sub">مربع 60 × 60 سم (تفصيل الشاسيه)</span>
+          </div>
+          <div class="svg-wrap">
+            <svg viewBox="0 0 600 375" width="100%" height="100%">
+              <defs>
+                <marker id="arr-b3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+                </marker>
+              </defs>
+              <rect x="170" y="55" width="252" height="252" fill="#fff7ed" stroke="#0f172a" stroke-width="2"/>
+              <rect x="170" y="55" width="252" height="9" fill="#475569" stroke="#0f172a" stroke-width="1"/>
+              <rect x="170" y="55" width="9" height="252" fill="#475569" stroke="#0f172a" stroke-width="1"/>
+              <rect x="413" y="55" width="9" height="252" fill="#475569" stroke="#0f172a" stroke-width="1"/>
+              <rect x="179" y="64" width="21" height="21" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.5"/>
+              <rect x="392" y="64" width="21" height="21" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.5"/>
+              <rect x="179" y="286" width="21" height="21" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.5"/>
+              <rect x="392" y="286" width="21" height="21" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.5"/>
+
+              <g opacity="0.9">
+                <rect x="186" y="100" width="220" height="170" fill="#e7b98a" stroke="#92400e" stroke-width="1.5"/>
+                <line x1="196" y1="122" x2="396" y2="122" stroke="#92400e" stroke-width="3.5" stroke-dasharray="18,6"/>
+                <line x1="196" y1="146" x2="396" y2="146" stroke="#92400e" stroke-width="3.5" stroke-dasharray="18,6"/>
+                <line x1="196" y1="170" x2="396" y2="170" stroke="#92400e" stroke-width="3.5" stroke-dasharray="18,6"/>
+                <line x1="196" y1="194" x2="396" y2="194" stroke="#92400e" stroke-width="3.5" stroke-dasharray="18,6"/>
+                <line x1="196" y1="218" x2="396" y2="218" stroke="#92400e" stroke-width="3.5" stroke-dasharray="18,6"/>
+                <line x1="196" y1="242" x2="396" y2="242" stroke="#92400e" stroke-width="3.5" stroke-dasharray="18,6"/>
+                <text x="296" y="188" text-anchor="middle" font-size="14" font-weight="800" fill="#78350f">الرف الزان (شرائح أفقية مفرغة)</text>
+              </g>
+
+              <rect x="179" y="298" width="234" height="12" rx="3" fill="#111827" stroke="#0f172a" stroke-width="1.5"/>
+              <rect x="182" y="307" width="228" height="3.5" fill="#fbbf24"/>
+              <rect x="182" y="310" width="20" height="8" rx="2" fill="#64748b" stroke="#0f172a" stroke-width="1"/>
+
+              <line x1="170" y1="20" x2="170" y2="55" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+              <line x1="422" y1="20" x2="422" y2="55" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+              <line x1="173" y1="28" x2="419" y2="28" stroke="#0f172a" stroke-width="2" marker-start="url(#arr-b3)" marker-end="url(#arr-b3)"/>
+              <rect x="242" y="10" width="108" height="24" rx="4" fill="#0f172a"/>
+              <text x="296" y="27" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fbbf24">عرض 60 سم</text>
+
+              <line x1="422" y1="55" x2="468" y2="55" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+              <line x1="422" y1="307" x2="468" y2="307" stroke="#0f172a" stroke-width="1" stroke-dasharray="3,3"/>
+              <line x1="458" y1="58" x2="458" y2="304" stroke="#0f172a" stroke-width="2" marker-start="url(#arr-b3)" marker-end="url(#arr-b3)"/>
+              <rect x="466" y="165" width="90" height="30" rx="4" fill="#0f172a"/>
+              <text x="511" y="185" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fbbf24">عمق 60 سم</text>
+
+              <line x1="174" y1="120" x2="128" y2="120" stroke="#475569" stroke-width="1.5"/>
+              <rect x="12" y="102" width="118" height="34" rx="4" fill="#f1f5f9" stroke="#475569" stroke-width="1.2"/>
+              <text x="71" y="124" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">تكسية لوح 2 سم</text>
+
+              <line x1="189" y1="74" x2="128" y2="74" stroke="#1e293b" stroke-width="1.5"/>
+              <rect x="12" y="56" width="118" height="34" rx="4" fill="#e2e8f0" stroke="#334155" stroke-width="1.2"/>
+              <text x="71" y="78" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">قائم ركني 5×5 سم</text>
+
+              <rect x="108" y="332" width="380" height="28" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/>
+              <text x="298" y="351" text-anchor="middle" font-size="12" font-weight="800" fill="#b91c1c">أمام: باب ألوميتال (مقبض يسار) + ليد وورم على وجه الباب</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="notes-panel">
+          <div class="panel-title">
+            <span>4. جدول المواصفات وملاحظات هامة للصنايعي</span>
+            <span class="sub">خيار (ب): 6 أرفف (أقصى استغلال للمساحة)</span>
+          </div>
+          <div class="notes-body">
+            <table class="spec-table">
+              <tr><th>الأبعاد الخارجية</th><td>ارتفاع 200 سم × عرض 60 سم × عمق 60 سم</td></tr>
+              <tr><th>الدرج السفلي</th><td>درج 1 كامل 60×34 سم — نظام تاتش Push-to-Open (بدون مقبض وبدون وزرة)</td></tr>
+              <tr><th>الباب الألوميتال</th><td>ضلفة واحدة (مقبض يسار / مفصلات يمين) + شاشة ديجيتال فوق يمين</td></tr>
+              <tr><th>الأرفف (6 أرفف)</th><td>متماثلة زان شرائح أفقية بميلان 10 سم للخلف + مسافة 25 سم بين كل رف</td></tr>
+              <tr><th>الإضاءة (نظامان)</th><td>1) ليد وورم على وجه الباب الألوميتال • 2) شريط ليد وورم 3000K أسفل كل رف</td></tr>
+            </table>
+
+            <div class="note-item">
+              <div class="note-num">1</div>
+              <div><strong>صافي مقاس الأرفف من الطبيعة:</strong> تجميع القوائم (5 سم) والتكسية (2 سم) أولاً، ثم قياس صافي العرض الداخلي بالمازورة قبل تقطيع الـ 6 أرفف الزان.</div>
+            </div>
+            <div class="note-item">
+              <div class="note-num">2</div>
+              <div><strong>درج نظام تاتش + خلوص الأرضية:</strong> تركيب مجرى درج تقيل تاتش (Heavy-Duty Push-to-Open بطول 50–55 سم)، مع ترك خلوص 1–1.5 سم أسفل الواجهة (أو جلايدز مخفية 1 سم) لعدم وجود وزرة.</div>
+            </div>
+            <div class="note-item">
+              <div class="note-num">3</div>
+              <div><strong>تأسيس الليد أسفل الأرفف ووجه الباب:</strong> حفر مجرى ألومنيوم رفيع (بروفايل دفيوزر) أسفل كل رف من الـ 6 أرفف لشريط LED 3000K + خط مخفي لإطار وجه الباب الألوميتال والشاشة الديجيتال.</div>
+            </div>
+            <div class="note-item">
+              <div class="note-num">4</div>
+              <div><strong>اتجاه الباب وتوحيد الأرفف:</strong> مقبض الباب الألوميتال في اليسار والمفصلات في اليمين، والـ 6 أرفف كلها شرائح أفقية مفرغة متماثلة تماماً بشفة أمامية 2–2.5 سم.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend-bar">
+      <div class="legend-item"><span class="swatch" style="background:#1f2937"></span> دهان أسود مط / باب ألوميتال (مقبض يسار)</div>
+      <div class="legend-item"><span class="swatch" style="background:#cbd5e1"></span> شاسيه 5×5 سم</div>
+      <div class="legend-item"><span class="swatch" style="background:#475569"></span> تكسية 2 سم</div>
+      <div class="legend-item"><span class="swatch" style="background:#e7b98a"></span> 6 أرفف زان شرائح مفرغة (ميلان 10 سم)</div>
+      <div class="legend-item"><span class="swatch" style="background:#f59e0b"></span> LED Warm 3000K (على وجه الباب + أسفل كل رف)</div>
+    </div>
+  </div>
+</body>
+</html>
