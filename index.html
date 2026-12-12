@@ -509,7 +509,7 @@
     const railTiers = [
       { ry: 1.955, tierName: 'علوي', ey: 0.26, hasFront: true },
       { ry: 0.365, tierName: 'فاصل أوسط', ey: 0.04, hasFront: true },
-      { ry: 0.04,  tierName: 'سفلي', ey: -0.14, hasFront: false }
+      { ry: 0.04,  tierName: 'سفلي', ey: 0, hasFront: false }
     ];
     for (const rt of railTiers) {
       const rails = [
@@ -646,7 +646,7 @@
       dim: 'عرض 60 × ارتفاع 34 × عمق 60 سم',
       mat: 'واجهة برواز غاطس أسود مط + مجرى تقيل تاتش (Push-to-Open)',
       note: 'يفتح ويقفل بالضغط (تاتش) بدون مقبض، ويُترك خلوص 1–1.5 سم أسفله عن البلاط.'
-    }, new THREE.Vector3(0, -0.20, 0.98), false);
+    }, new THREE.Vector3(0, 0, 0.98), false);
 
     // 8. Dynamic Shelves Builder (5 or 6 identical tilted slatted beech shelves + under-shelf LED)
     let shelfParts = [];
@@ -691,7 +691,7 @@
 
         const expVec = new THREE.Vector3(
           0,
-          (i - (count - 1) / 2) * 0.10,
+          0.06 + i * 0.05,
           0.72
         );
 
