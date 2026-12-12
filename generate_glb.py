@@ -292,27 +292,30 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
     add(0, 0.032, 0.307, 0.006, -0.254, 0.1765, 0.299)
     add(0, 0.032, 0.307, 0.006,  0.254, 0.1765, 0.299)
 
-    # Aluminum Glass Door + Front-Face Warm LED + LEFT Handle + RIGHT Hinges
-    dw, dh, f_t, f_d = 0.55, 1.565, 0.036, 0.028
-    dy0 = 0.355
-    add(3, f_t, dh, f_d, -dw / 2 + f_t / 2, dy0 + dh / 2, 0.29)
-    add(3, f_t, dh, f_d,  dw / 2 - f_t / 2, dy0 + dh / 2, 0.29)
-    add(3, dw - f_t * 2, f_t, f_d, 0.0, dy0 + dh - f_t / 2, 0.29)
-    add(3, dw - f_t * 2, f_t, f_d, 0.0, dy0 + f_t / 2,      0.29)
-    add(4, dw - f_t * 2, dh - f_t * 2, 0.006, 0.0, dy0 + dh / 2, 0.29)
+    # Aluminum Glass Door + Front-Face Warm LED + LEFT 3-Piece Standoff C-Pull Handle + RIGHT Hinges
+    dw, dh, f_t, f_d = 0.560, 1.588, 0.038, 0.028
+    dy0 = 0.341
+    add(3, f_t, dh, f_d, -dw / 2 + f_t / 2, dy0 + dh / 2, 0.288)
+    add(3, f_t, dh, f_d,  dw / 2 - f_t / 2, dy0 + dh / 2, 0.288)
+    add(3, dw - f_t * 2, f_t, f_d, 0.0, dy0 + dh - f_t / 2, 0.288)
+    add(3, dw - f_t * 2, f_t, f_d, 0.0, dy0 + f_t / 2,      0.288)
+    add(4, dw - f_t * 2, dh - f_t * 2, 0.006, 0.0, dy0 + dh / 2, 0.288)
 
-    # Front-face perimeter LED halo
-    led_in = 0.018
-    led_z = 0.29 + f_d / 2 + 0.002
+    # Front-face perimeter LED halo (clear of handle)
+    led_in = 0.026
+    led_z = 0.288 + f_d / 2 + 0.002
     add(5, 0.007, dh - led_in * 2, 0.004, -dw / 2 + led_in, dy0 + dh / 2, led_z)
     add(5, 0.007, dh - led_in * 2, 0.004,  dw / 2 - led_in, dy0 + dh / 2, led_z)
     add(5, dw - led_in * 2, 0.007, 0.004, 0.0, dy0 + dh - led_in, led_z)
     add(5, dw - led_in * 2, 0.007, 0.004, 0.0, dy0 + led_in,      led_z)
 
-    # LEFT door handle + RIGHT hinges
-    add(7, 0.018, 0.21, 0.028, -dw / 2 + 0.014, dy0 + dh * 0.48, 0.29 + f_d / 2 + 0.016)
-    add(7, 0.012, 0.05, 0.016,  dw / 2 + 0.004, dy0 + dh * 0.14, 0.285)
-    add(7, 0.012, 0.05, 0.016,  dw / 2 + 0.004, dy0 + dh * 0.86, 0.285)
+    # LEFT 3-piece standoff C-pull door handle + RIGHT hinges
+    hx, hy, hz = -dw / 2 + 0.011, dy0 + dh * 0.48, 0.288 + f_d / 2
+    add(7, 0.012, 0.014, 0.030, hx, hy + 0.113, hz + 0.015)
+    add(7, 0.012, 0.014, 0.030, hx, hy - 0.113, hz + 0.015)
+    add(7, 0.014, 0.240, 0.014, hx, hy,         hz + 0.030)
+    add(7, 0.008, 0.05, 0.016,  dw / 2 + 0.002, dy0 + dh * 0.14, 0.284)
+    add(7, 0.008, 0.05, 0.016,  dw / 2 + 0.002, dy0 + dh * 0.86, 0.284)
 
     # Ceiling LED (rear edge)
     add(5, 0.44, 0.008, 0.015, 0.0, 1.926, -0.205)

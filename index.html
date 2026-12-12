@@ -438,7 +438,7 @@
     const matFramePine = new THREE.MeshStandardMaterial({ color: 0xb08d57, roughness: 0.8, metalness: 0.02 });
     const matBeech = new THREE.MeshStandardMaterial({ map: beechTex, color: 0xdfa76c, roughness: 0.58, metalness: 0.02 });
     const matAlum = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.52, metalness: 0.18 });
-    const matHandle = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.45, metalness: 0.25 });
+    const matHandle = new THREE.MeshStandardMaterial({ color: 0x1e222a, roughness: 0.35, metalness: 0.55 });
     const matSteel = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.28, metalness: 0.85 });
     const matGlass = new THREE.MeshPhysicalMaterial({
       color: 0xeaf4ff, transparent: true, opacity: 0.22,
@@ -595,13 +595,13 @@
       note: 'يركب داخل الأجناب الـ 200 سم، والشاشة الديجيتال أعلى اليمين ومخفي بالسقف محول الـ LED 12V.'
     }, new THREE.Vector3(0, 0.66, 0), true);
 
-    // 6. Single Matte-Black Aluminum Glass Door (Right Hinged, LEFT Handle, Front-Face LED Halo)
+    // 6. Single Matte-Black Aluminum Glass Door (Right Hinged, LEFT C-Pull Handle, Front-Face LED Halo)
     const doorPivot = new THREE.Group();
-    doorPivot.position.set(0.275, 0.355, 0.29); // Right hinge axis!
+    doorPivot.position.set(0.283, 0.340, 0.288); // Right hinge axis!
 
     const doorFrameGrp = new THREE.Group();
-    // Door spans from localX = -0.55 to 0, localY = 0 to 1.565
-    const dw = 0.55, dh = 1.565, fThick = 0.036, fDepth = 0.028;
+    // Door spans flush across opening: X in [-0.566, 0], Y in [0, 1.588]
+    const dw = 0.566, dh = 1.588, fThick = 0.038, fDepth = 0.028;
     // Left, Right, Top, Bottom aluminum frame bars
     addBox(doorFrameGrp, fThick, dh, fDepth, matAlum, -dw + fThick / 2, dh / 2, 0);
     addBox(doorFrameGrp, fThick, dh, fDepth, matAlum, -fThick / 2, dh / 2, 0);
@@ -611,8 +611,8 @@
     // Clear glass pane
     addBox(doorFrameGrp, dw - fThick * 2, dh - fThick * 2, 0.006, matGlass, -dw / 2, dh / 2, 0);
 
-    // Front-face Warm LED Perimeter Halo (embedded on front face of door frame)
-    const ledInset = 0.018;
+    // Front-face Warm LED Perimeter Halo (unbroken along inner edge of frame)
+    const ledInset = 0.026;
     const ledW = dw - ledInset * 2, ledH = dh - ledInset * 2;
     const ledZ = fDepth / 2 + 0.002;
     addBox(doorFrameGrp, 0.007, ledH, 0.004, matLedWarm, -dw + ledInset, dh / 2, ledZ);
@@ -620,19 +620,22 @@
     addBox(doorFrameGrp, ledW, 0.007, 0.004, matLedWarm, -dw / 2, dh - ledInset, ledZ);
     addBox(doorFrameGrp, ledW, 0.007, 0.004, matLedWarm, -dw / 2, ledInset, ledZ);
 
-    // LEFT-SIDE Vertical Door Handle
-    addBox(doorFrameGrp, 0.018, 0.20, 0.028, matHandle, -dw + 0.014, dh * 0.48, fDepth / 2 + 0.016);
-    // Right hinges
-    addBox(doorFrameGrp, 0.012, 0.05, 0.016, matSteel, 0.004, dh * 0.14, -0.005);
-    addBox(doorFrameGrp, 0.012, 0.05, 0.016, matSteel, 0.004, dh * 0.86, -0.005);
+    // LEFT-SIDE Ergonomic 3-Piece Standoff C-Pull Door Handle (clear of LED halo)
+    const hX = -dw + 0.011, hY = dh * 0.48, hZBase = fDepth / 2;
+    addBox(doorFrameGrp, 0.012, 0.014, 0.030, matHandle, hX, hY + 0.113, hZBase + 0.015);
+    addBox(doorFrameGrp, 0.012, 0.014, 0.030, matHandle, hX, hY - 0.113, hZBase + 0.015);
+    addBox(doorFrameGrp, 0.014, 0.240, 0.014, matHandle, hX, hY,         hZBase + 0.030);
+    // Right hinges (flush in seam)
+    addBox(doorFrameGrp, 0.008, 0.05, 0.016, matSteel, 0.002, dh * 0.14, -0.004);
+    addBox(doorFrameGrp, 0.008, 0.05, 0.016, matSteel, 0.002, dh * 0.86, -0.004);
 
     doorPivot.add(doorFrameGrp);
     registerPart(doorPivot, {
       category: 'الباب الألوميتال',
       name: 'ضلفة واحدة ألوميتال + ليد وورم محيطي',
-      dim: 'عرض 55 × ارتفاع 156.5 سم (مقبض يسار)',
+      dim: 'عرض 56.6 × ارتفاع 158.8 سم (مقبض يسار)',
       mat: 'قطاع ألوميتال أسود مط + زجاج سيكوريت + ليد 3000K على الوش',
-      note: 'المفصلات يمين والمقبض يسار، وشريط الليد مدمج في وش إطار الألوميتال.'
+      note: 'الباب مقفل على الشاسيه بخلوص 1–2 مم فقط، المفصلات يمين والمقبض يسار بعيد عن شريط الليد.'
     }, new THREE.Vector3(0, 0, 1.42), false);
 
     // 7. Bottom Single Handle-less Push-to-Open Drawer (34 cm height)
