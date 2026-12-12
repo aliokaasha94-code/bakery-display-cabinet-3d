@@ -509,38 +509,53 @@
       return m;
     }
 
-    // 1. Structural Skeleton (5x5 cm wood posts & rails)
-    const skeletonGrp = new THREE.Group();
-    // 4 Corner posts (5x5 cm) from y=0.015 to y=1.98
+    // 1. Structural Skeleton (4 individual 5x5 cm corner posts + 11 individual 5x5 cm horizontal rails)
     const postH = 1.965;
     const postY = 0.015 + postH / 2;
-    for (const px of [-0.255, 0.255]) {
-      for (const pz of [-0.255, 0.255]) {
-        addBox(skeletonGrp, 0.05, postH, 0.05, matFramePine, px, postY, pz);
+    const postDefs = [
+      { px: -0.255, pz: -0.255, label: 'خلفي يسار', sx: -1, sz: -1 },
+      { px:  0.255, pz: -0.255, label: 'خلفي يمين', sx:  1, sz: -1 },
+      { px: -0.255, pz:  0.255, label: 'أمامي يسار', sx: -1, sz:  1 },
+      { px:  0.255, pz:  0.255, label: 'أمامي يمين', sx:  1, sz:  1 }
+    ];
+    for (const pd of postDefs) {
+      const postGrp = new THREE.Group();
+      addBox(postGrp, 0.05, postH, 0.05, matFramePine, pd.px, postY, pd.pz);
+      addBox(postGrp, 0.04, 0.015, 0.04, matAlum, pd.px, 0.0075, pd.pz);
+      registerPart(postGrp, {
+        category: 'القوائم الرأسية (الشاسيه)',
+        name: `قائم رأسي ${pd.label} (5×5 سم)`,
+        dim: '5 × 5 × طول 196.5 سم (+ جلايد 1.5 سم)',
+        mat: 'خشب مرفعة 5×5 سم + جلايد كاوتش أرضي',
+        note: 'أحد القوائم الأربعة الأساسية للشاسيه؛ يُجمع مع النوايم قبل أخذ صافي مقاس الأرفف.'
+      }, new THREE.Vector3(pd.sx * 0.28, 0, pd.sz * 0.28), false);
+    }
+
+    // 11 Horizontal 5x5 cm rails (top y=1.955, divider y=0.365, bottom y=0.04)
+    const railTiers = [
+      { ry: 1.955, tierName: 'علوي', ey: 0.26, hasFront: true },
+      { ry: 0.365, tierName: 'فاصل أوسط', ey: 0.04, hasFront: true },
+      { ry: 0.04,  tierName: 'سفلي', ey: -0.14, hasFront: false }
+    ];
+    for (const rt of railTiers) {
+      const rails = [
+        { w: 0.46, d: 0.05, x: 0, z: -0.255, side: 'خلفي', ex: 0, ez: -0.24 },
+        ...(rt.hasFront ? [{ w: 0.46, d: 0.05, x: 0, z: 0.255, side: 'أمامي', ex: 0, ez: 0.24 }] : []),
+        { w: 0.05, d: 0.46, x: -0.255, z: 0, side: 'يسار', ex: -0.24, ez: 0 },
+        { w: 0.05, d: 0.46, x:  0.255, z: 0, side: 'يمين', ex:  0.24, ez: 0 }
+      ];
+      for (const r of rails) {
+        const railGrp = new THREE.Group();
+        addBox(railGrp, r.w, 0.05, r.d, matFramePine, r.x, rt.ry, r.z);
+        registerPart(railGrp, {
+          category: 'النوايم الأفقية (الشاسيه)',
+          name: `نايم ${rt.tierName} ${r.side} (5×5 سم)`,
+          dim: '5 × 5 × طول 46 سم (صافي بين القائمين)',
+          mat: 'خشب مرفعة 5×5 سم',
+          note: 'يربط القوائم الرأسية لتثبيت تربيع الشاسيه 60×60 سم.'
+        }, new THREE.Vector3(r.ex, rt.ey, r.ez), false);
       }
     }
-    // Horizontal 5x5 rails (bottom y=0.04, divider y=0.365, top y=1.955)
-    for (const ry of [0.04, 0.365, 1.955]) {
-      // Front & Back rails (between posts)
-      addBox(skeletonGrp, 0.46, 0.05, 0.05, matFramePine, 0, ry, -0.255);
-      if (ry !== 0.04) addBox(skeletonGrp, 0.46, 0.05, 0.05, matFramePine, 0, ry, 0.255);
-      // Left & Right rails
-      addBox(skeletonGrp, 0.05, 0.05, 0.46, matFramePine, -0.255, ry, 0);
-      addBox(skeletonGrp, 0.05, 0.05, 0.46, matFramePine, 0.255, ry, 0);
-    }
-    // Hidden rubber floor glides (1.5 cm)
-    for (const gx of [-0.255, 0.255]) {
-      for (const gz of [-0.255, 0.255]) {
-        addBox(skeletonGrp, 0.04, 0.015, 0.04, matAlum, gx, 0.0075, gz);
-      }
-    }
-    registerPart(skeletonGrp, {
-      category: 'الهيكل الأساسي',
-      name: 'شاسيه القوائم والنوايم (5×5 سم)',
-      dim: 'قوائم 5×5 سم × ارتفاع 198 سم',
-      mat: 'خشب مرفعة 5×5 سم + جلايدز أرضية 1.5 سم',
-      note: 'يتجمع الشاسيه أولاً ثم يتقاس الصافي الداخلي بالمازورة قبل تقطيع الأرفف الزان.'
-    }, new THREE.Vector3(0, 0, 0), false);
 
     // 2. Left Cladding Panel (2 cm thick, black exterior + beech interior)
     const leftPanelGrp = new THREE.Group();
@@ -552,7 +567,7 @@
       dim: '60 × 196.5 × سمك 2 سم',
       mat: 'لوح قشرة ودهان أسود مط + بطانة زان داخلي',
       note: 'يركب على الشاسيه من الخارج ويدّي الشكل الصندوقي الأنيق.'
-    }, new THREE.Vector3(-0.78, 0, 0), true);
+    }, new THREE.Vector3(-0.86, 0, 0), true);
 
     // 3. Right Cladding Panel (2 cm thick)
     const rightPanelGrp = new THREE.Group();
@@ -564,7 +579,7 @@
       dim: '60 × 196.5 × سمك 2 سم',
       mat: 'لوح قشرة ودهان أسود مط + بطانة زان داخلي',
       note: 'يتثبت فيه مفصلات الباب الألوميتال من الجهة اليمين.'
-    }, new THREE.Vector3(0.78, 0, 0), true);
+    }, new THREE.Vector3(0.86, 0, 0), true);
 
     // 4. Back Cladding Panel (2 cm thick)
     const backPanelGrp = new THREE.Group();
@@ -576,7 +591,7 @@
       dim: '56 × 196.5 × سمك 2 سم',
       mat: 'لوح 2 سم قشرة ودهان + تكسية زان بالداخل',
       note: 'يمر من خلفه مسار أسلاك محول الـ LED 12V والشاشة الديجيتال.'
-    }, new THREE.Vector3(0, 0, -0.78), true);
+    }, new THREE.Vector3(0, 0, -0.86), true);
 
     // 5. Top Cap + Digital Display + Ceiling LED
     const topGrp = new THREE.Group();
@@ -593,7 +608,7 @@
       dim: '60 × 60 × سمك 2 سم (واجهة علوية 5 سم)',
       mat: 'خشب دهان أسود مط + شاشة حرارة/رطوبة ديجيتال',
       note: 'الشاشة الديجيتال أعلى اليمين، ومخفي بالسقف محول الـ LED 12V.'
-    }, new THREE.Vector3(0, 0.58, 0), true);
+    }, new THREE.Vector3(0, 0.66, 0), true);
 
     // 6. Single Matte-Black Aluminum Glass Door (Right Hinged, LEFT Handle, Front-Face LED Halo)
     const doorPivot = new THREE.Group();
@@ -633,7 +648,7 @@
       dim: 'عرض 55 × ارتفاع 156.5 سم (مقبض يسار)',
       mat: 'قطاع ألوميتال أسود مط + زجاج سيكوريت + ليد 3000K على الوش',
       note: 'المفصلات يمين والمقبض يسار، وشريط الليد مدمج في وش إطار الألوميتال.'
-    }, new THREE.Vector3(0, 0, 1.35), false);
+    }, new THREE.Vector3(0, 0, 1.42), false);
 
     // 7. Bottom Single Handle-less Push-to-Open Drawer (34 cm height)
     const drawerGrp = new THREE.Group();
@@ -657,7 +672,7 @@
       dim: 'عرض 60 × ارتفاع 34 × عمق 60 سم',
       mat: 'واجهة برواز غاطس أسود مط + مجرى تقيل تاتش (Push-to-Open)',
       note: 'يفتح ويقفل بالضغط (تاتش) بدون مقبض، ويُترك خلوص 1–1.5 سم أسفله عن البلاط.'
-    }, new THREE.Vector3(0, -0.18, 0.92), false);
+    }, new THREE.Vector3(0, -0.20, 0.98), false);
 
     // 8. Dynamic Shelves Builder (5 or 6 identical tilted slatted beech shelves + under-shelf LED)
     let shelfParts = [];
@@ -703,7 +718,7 @@
         const expVec = new THREE.Vector3(
           0,
           (i - (count - 1) / 2) * 0.10,
-          0.62
+          0.72
         );
 
         const entry = registerPart(shelfGrp, {
