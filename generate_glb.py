@@ -1,13 +1,136 @@
+import io
 import json
 import math
 import os
+import random
 import struct
+from PIL import Image, ImageDraw
+
+
+def img_to_png_bytes(img: Image.Image) -> bytes:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def make_matte_black_wood_png(size: int = 512) -> bytes:
+    """Deep charcoal matte-black painted wood veneer with subtle vertical grain pores."""
+    rng = random.Random(42)
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    col_offsets = [rng.uniform(-4.5, 4.5) for _ in range(size)]
+    for x in range(size):
+        base_v = 11 + col_offsets[x] * 0.65 + 1.5 * math.sin(x * 0.11)
+        pore = -2.5 if (x % 17 == 0 or (x + int(col_offsets[x])) % 29 == 0) else 0.0
+        for y in range(size):
+            grain = math.sin(y * 0.055 + x * 0.22) * 1.1 + rng.uniform(-0.8, 0.8)
+            v = max(5, min(22, int(base_v + pore + grain)))
+            px[x, y] = (v, v + 1, v + 2)
+    return img_to_png_bytes(img)
+
+
+def make_beech_grain_png(size: int = 512) -> bytes:
+    """Warm natural honey-beech wood grain texture."""
+    rng = random.Random(108)
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    row_shift = [rng.uniform(-6.0, 6.0) for _ in range(size)]
+    for y in range(size):
+        streak = row_shift[y] + 5.0 * math.sin(y * 0.09)
+        fleck = -9.0 if (y % 23 == 0) else 0.0
+        for x in range(size):
+            wave = math.sin(x * 0.03 + y * 0.25) * 4.0 + rng.uniform(-2.2, 2.2)
+            r = max(120, min(235, int(198 + streak + wave + fleck)))
+            g = max(80, min(185, int(142 + (streak + wave + fleck) * 0.78)))
+            b = max(40, min(125, int(84 + (streak + wave + fleck) * 0.55)))
+            px[x, y] = (r, g, b)
+    return img_to_png_bytes(img)
+
+
+def make_beech_lit_wall_png(shelf_count: int, w: int = 512, h: int = 1024):
+    """Return (baseColor_png, emissive_png) for interior beech walls with baked 3000K under-shelf lighting."""
+    rng = random.Random(77)
+    base_img = Image.new("RGB", (w, h))
+    emis_img = Image.new("RGB", (w, h))
+    bpx = base_img.load()
+    epx = emis_img.load()
+
+    y_start = 0.46 if shelf_count == 6 else 0.48
+    pitch = 0.25 if shelf_count == 6 else 0.31
+    # Ceiling LED at y=1.93 plus each shelf LED just below shelf center
+    led_ys = [1.93] + [y_start + i * pitch - 0.015 for i in range(shelf_count)]
+    # Normalize to [0..1] over interior lining height [0.38 .. 1.94]
+    led_vs = [max(0.0, min(1.0, (1.94 - ly) / 1.56)) for ly in led_ys]
+
+    col_noise = [rng.uniform(-4.0, 4.0) for _ in range(w)]
+    for y in range(h):
+        v = y / (h - 1)
+        # Compute warm under-shelf pool intensity (strongest right below an LED, soft AO above next shelf)
+        glow = 0.22
+        for lv in led_vs:
+            dv = v - lv
+            if 0.0 <= dv <= 0.22:
+                # Peak right under the LED strip, tapering down
+                glow += 0.92 * math.exp(-dv * 11.0)
+            elif -0.025 <= dv < 0.0:
+                # Soft shadow right on top edge of shelf
+                glow *= 0.75
+        glow = min(1.22, glow)
+
+        # Horizontal vignette (subtle darker corners at left/right edges)
+        for x in range(w):
+            u = x / (w - 1)
+            edge_ao = 0.80 + 0.20 * math.sin(u * math.pi)
+            grain = col_noise[x] + 4.5 * math.sin(y * 0.07 + x * 0.14)
+            lt = glow * edge_ao
+
+            r = max(55, min(255, int((185 + grain) * lt)))
+            g = max(35, min(215, int((128 + grain * 0.78) * lt * 0.94)))
+            b = max(18, min(145, int((72 + grain * 0.55) * lt * 0.85)))
+            bpx[x, y] = (r, g, b)
+
+            # Warm emissive glow map so AR/Viewers look warmly illuminated inside
+            er = max(0, min(255, int(115 * glow * edge_ao)))
+            eg = max(0, min(255, int(68 * glow * edge_ao)))
+            eb = max(0, min(255, int(24 * glow * edge_ao)))
+            epx[x, y] = (er, eg, eb)
+
+    return img_to_png_bytes(base_img), img_to_png_bytes(emis_img)
+
+
+def make_digital_display_png(w: int = 256, h: int = 128) -> bytes:
+    """Crisp dark digital bezel with glowing red '18°C' 7-segment style digits."""
+    img = Image.new("RGB", (w, h), (10, 12, 16))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([6, 6, w - 7, h - 7], outline=(45, 52, 64), width=3)
+
+    red = (255, 55, 55)
+    t = 8  # segment thickness
+
+    def draw_seg_digit(x0, y0, dw, dh, segs):
+        # segs: a(top), b(tr), c(br), d(bot), e(bl), f(tl), g(mid)
+        hm = y0 + dh // 2
+        if "a" in segs: draw.rectangle([x0 + t, y0, x0 + dw - t, y0 + t], fill=red)
+        if "g" in segs: draw.rectangle([x0 + t, hm - t // 2, x0 + dw - t, hm + t // 2], fill=red)
+        if "d" in segs: draw.rectangle([x0 + t, y0 + dh - t, x0 + dw - t, y0 + dh], fill=red)
+        if "f" in segs: draw.rectangle([x0, y0 + t, x0 + t, hm - 2], fill=red)
+        if "e" in segs: draw.rectangle([x0, hm + 2, x0 + t, y0 + dh - t], fill=red)
+        if "b" in segs: draw.rectangle([x0 + dw - t, y0 + t, x0 + dw, hm - 2], fill=red)
+        if "c" in segs: draw.rectangle([x0 + dw - t, hm + 2, x0 + dw, y0 + dh - t], fill=red)
+
+    # '1'
+    draw_seg_digit(46, 26, 36, 76, "bc")
+    # '8'
+    draw_seg_digit(102, 26, 44, 76, "abcdefg")
+    # degree dot + 'C'
+    draw.ellipse([158, 28, 170, 40], outline=red, width=4)
+    draw_seg_digit(180, 38, 32, 62, "afed")
+    return img_to_png_bytes(img)
 
 
 def make_box_mesh(w, h, d, cx, cy, cz, rx=0.0):
-    """Return vertices (Nx3), normals (Nx3), and triangle indices for a box centered at (cx, cy, cz) rotated around X by rx."""
+    """Return positions, normals, uvs, and triangle indices for a box centered at (cx, cy, cz)."""
     hw, hh, hd = w / 2.0, h / 2.0, d / 2.0
-    # 6 faces, 4 vertices each = 24 vertices
     faces = [
         # +Z front
         ([(-hw, -hh, hd), (hw, -hh, hd), (hw, hh, hd), (-hw, hh, hd)], (0, 0, 1)),
@@ -22,6 +145,8 @@ def make_box_mesh(w, h, d, cx, cy, cz, rx=0.0):
         # -Y bottom
         ([(-hw, -hh, -hd), (hw, -hh, -hd), (hw, -hh, hd), (-hw, -hh, hd)], (0, -1, 0)),
     ]
+    face_uvs = [(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)]
+
     cos_a = math.cos(rx)
     sin_a = math.sin(rx)
 
@@ -29,108 +154,175 @@ def make_box_mesh(w, h, d, cx, cy, cz, rx=0.0):
         x, y, z = v
         return (x, y * cos_a - z * sin_a, y * sin_a + z * cos_a)
 
-    positions = []
-    normals = []
-    indices = []
+    positions, normals, uvs, indices = [], [], [], []
     for verts, norm in faces:
         base = len(positions)
         rn = rot_x(norm)
-        for v in verts:
+        for v, uv in zip(verts, face_uvs):
             rv = rot_x(v)
             positions.append((rv[0] + cx, rv[1] + cy, rv[2] + cz))
             normals.append(rn)
+            uvs.append(uv)
         indices.extend([base, base + 1, base + 2, base, base + 2, base + 3])
-    return positions, normals, indices
+    return positions, normals, uvs, indices
 
 
 def build_cabinet_glb(shelf_count: int, out_path: str):
-    """Build a valid binary glTF 2.0 (.glb) file in real meters (0.60 x 2.00 x 0.60 m)."""
+    """Build a photorealistic PBR glTF 2.0 (.glb) file with embedded PNG textures in real meters."""
+    black_wood_png = make_matte_black_wood_png()
+    beech_png = make_beech_grain_png()
+    wall_base_png, wall_emis_png = make_beech_lit_wall_png(shelf_count)
+    display_png = make_digital_display_png()
+
+    # Textures indices:
+    # 0: black_wood, 1: beech_grain, 2: wall_base, 3: wall_emis, 4: display
+    png_blobs = [black_wood_png, beech_png, wall_base_png, wall_emis_png, display_png]
+
     materials = [
-        {   # 0: Matte black wood
-            "name": "MatteBlackWood",
-            "pbrMetallicRoughness": {"baseColorFactor": [0.06, 0.07, 0.09, 1.0], "metallicFactor": 0.08, "roughnessFactor": 0.72}
+        {   # 0: Matte black painted wood veneer
+            "name": "MatteBlackVeneer",
+            "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 0},
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.05,
+                "roughnessFactor": 0.72
+            }
         },
-        {   # 1: Beech wood
-            "name": "BeechWood",
-            "pbrMetallicRoughness": {"baseColorFactor": [0.78, 0.54, 0.30, 1.0], "metallicFactor": 0.02, "roughnessFactor": 0.58}
+        {   # 1: Natural honey beech wood shelves
+            "name": "BeechWoodShelves",
+            "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 1},
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.02,
+                "roughnessFactor": 0.56
+            },
+            "emissiveFactor": [0.10, 0.06, 0.02]
         },
-        {   # 2: Matte black aluminum
+        {   # 2: Interior beech walls with baked warm 3000K under-shelf light pools
+            "name": "BeechInteriorLit",
+            "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 2},
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.02,
+                "roughnessFactor": 0.62
+            },
+            "emissiveTexture": {"index": 3},
+            "emissiveFactor": [0.85, 0.78, 0.65]
+        },
+        {   # 3: Brushed matte-black aluminum door frame
             "name": "BlackAluminum",
-            "pbrMetallicRoughness": {"baseColorFactor": [0.04, 0.05, 0.07, 1.0], "metallicFactor": 0.65, "roughnessFactor": 0.35}
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [0.045, 0.052, 0.065, 1.0],
+                "metallicFactor": 0.72,
+                "roughnessFactor": 0.32
+            }
         },
-        {   # 3: Clear door glass
-            "name": "ClearGlass",
-            "pbrMetallicRoughness": {"baseColorFactor": [0.85, 0.93, 1.0, 0.22], "metallicFactor": 0.05, "roughnessFactor": 0.08},
+        {   # 4: Crystal-clear low-haze tempered glass
+            "name": "CrystalGlass",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [0.06, 0.09, 0.12, 0.08],
+                "metallicFactor": 0.15,
+                "roughnessFactor": 0.04
+            },
             "alphaMode": "BLEND"
         },
-        {   # 4: Warm 3000K LED
+        {   # 5: Warm 3000K LED strip (door perimeter + under-shelves)
             "name": "WarmLED3000K",
-            "pbrMetallicRoughness": {"baseColorFactor": [1.0, 0.90, 0.65, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.2},
-            "emissiveFactor": [1.0, 0.68, 0.20]
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 0.92, 0.72, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.18
+            },
+            "emissiveFactor": [1.0, 0.76, 0.38]
         },
-        {   # 5: Red digital readout
-            "name": "RedDigitalLED",
-            "pbrMetallicRoughness": {"baseColorFactor": [0.95, 0.20, 0.20, 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.2},
-            "emissiveFactor": [0.95, 0.15, 0.15]
+        {   # 6: Crisp digital thermometer readout
+            "name": "DigitalDisplay",
+            "pbrMetallicRoughness": {
+                "baseColorTexture": {"index": 4},
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.1,
+                "roughnessFactor": 0.15
+            },
+            "emissiveTexture": {"index": 4},
+            "emissiveFactor": [1.0, 1.0, 1.0]
         },
+        {   # 7: Dark metallic hardware (handle / hinges)
+            "name": "DarkHardware",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [0.14, 0.16, 0.19, 1.0],
+                "metallicFactor": 0.85,
+                "roughnessFactor": 0.28
+            }
+        }
     ]
 
-    buckets = {i: {"pos": [], "norm": [], "idx": []} for i in range(len(materials))}
+    buckets = {i: {"pos": [], "norm": [], "uv": [], "idx": []} for i in range(len(materials))}
 
     def add(mat_idx, w, h, d, cx, cy, cz, rx=0.0):
         b = buckets[mat_idx]
-        p, n, ix = make_box_mesh(w, h, d, cx, cy, cz, rx)
+        p, n, uv, ix = make_box_mesh(w, h, d, cx, cy, cz, rx)
         offset = len(b["pos"])
         b["pos"].extend(p)
         b["norm"].extend(n)
+        b["uv"].extend(uv)
         b["idx"].extend([k + offset for k in ix])
 
-    # Outer cladding (left, right, back, top)
-    add(0, 0.016, 1.965, 0.60, -0.292, 0.9975, 0.0)
-    add(0, 0.016, 1.965, 0.60,  0.292, 0.9975, 0.0)
-    add(0, 0.568, 1.965, 0.016, 0.0,   0.9975, -0.292)
-    add(0, 0.60,  0.02,  0.60,  0.0,   1.99,   0.0)
-    add(0, 0.56,  0.05,  0.02,  0.0,   1.955,  0.29)
+    # Outer matte-black veneer cladding (sides, back, top, bottom glides)
+    add(0, 0.020, 1.965, 0.60, -0.290, 0.9975, 0.0)
+    add(0, 0.020, 1.965, 0.60,  0.290, 0.9975, 0.0)
+    add(0, 0.560, 1.965, 0.020, 0.0,   0.9975, -0.290)
+    add(0, 0.60,  0.022, 0.60,  0.0,   1.989,  0.0)
+    add(0, 0.56,  0.055, 0.022, 0.0,   1.955,  0.289)
+    # Hidden floor rubber glides (1.5 cm)
+    for gx in (-0.255, 0.255):
+        for gz in (-0.255, 0.255):
+            add(3, 0.04, 0.015, 0.04, gx, 0.0075, gz)
 
-    # Interior beech lining & divider floor
-    add(1, 0.008, 1.56, 0.54, -0.278, 1.16, 0.0)
-    add(1, 0.008, 1.56, 0.54,  0.278, 1.16, 0.0)
-    add(1, 0.556, 1.56, 0.008, 0.0,   1.16, -0.278)
-    add(1, 0.556, 0.02, 0.55,  0.0,   0.37, 0.0)
+    # Interior beech walls with baked warm 3000K under-shelf light pools
+    add(2, 0.008, 1.56, 0.54, -0.276, 1.16, 0.0)
+    add(2, 0.008, 1.56, 0.54,  0.276, 1.16, 0.0)
+    add(2, 0.552, 1.56, 0.008, 0.0,   1.16, -0.276)
+    add(1, 0.552, 0.024, 0.54, 0.0,   0.37, 0.0)
 
-    # Top-right digital display
-    add(2, 0.085, 0.032, 0.01, 0.19, 1.955, 0.302)
-    add(5, 0.055, 0.016, 0.004, 0.19, 1.955, 0.307)
+    # Top-right digital readout
+    add(3, 0.092, 0.038, 0.010, 0.19, 1.955, 0.301)
+    add(6, 0.076, 0.028, 0.004, 0.19, 1.955, 0.306)
 
-    # Handle-less Push-to-Open Bottom Drawer (34 cm zone)
-    add(0, 0.596, 0.323, 0.02,  0.0, 0.1765, 0.288)
-    add(2, 0.52,  0.25,  0.006, 0.0, 0.1765, 0.296)
-    add(0, 0.46,  0.19,  0.008, 0.0, 0.1765, 0.297)
+    # Handle-less Push-to-Open Bottom Drawer (34 cm zone) with crisp recessed panel molding
+    add(0, 0.596, 0.323, 0.020, 0.0, 0.1765, 0.288)
+    # Recessed bevel frame strips (top, bottom, left, right) around recessed center panel
+    add(3, 0.540, 0.008, 0.006, 0.0, 0.302, 0.298)
+    add(3, 0.540, 0.008, 0.006, 0.0, 0.051, 0.298)
+    add(3, 0.008, 0.258, 0.006, -0.266, 0.1765, 0.298)
+    add(3, 0.008, 0.258, 0.006,  0.266, 0.1765, 0.298)
+    add(0, 0.520, 0.240, 0.006, 0.0, 0.1765, 0.295)
 
-    # Aluminum Glass Door + Front-Face Warm LED + LEFT Handle
+    # Aluminum Glass Door + Front-Face Warm LED + LEFT Handle + RIGHT Hinges
     dw, dh, f_t, f_d = 0.55, 1.565, 0.036, 0.028
     dy0 = 0.355
-    add(2, f_t, dh, f_d, -dw / 2 + f_t / 2, dy0 + dh / 2, 0.29)
-    add(2, f_t, dh, f_d,  dw / 2 - f_t / 2, dy0 + dh / 2, 0.29)
-    add(2, dw - f_t * 2, f_t, f_d, 0.0, dy0 + dh - f_t / 2, 0.29)
-    add(2, dw - f_t * 2, f_t, f_d, 0.0, dy0 + f_t / 2,      0.29)
-    add(3, dw - f_t * 2, dh - f_t * 2, 0.006, 0.0, dy0 + dh / 2, 0.29)
+    add(3, f_t, dh, f_d, -dw / 2 + f_t / 2, dy0 + dh / 2, 0.29)
+    add(3, f_t, dh, f_d,  dw / 2 - f_t / 2, dy0 + dh / 2, 0.29)
+    add(3, dw - f_t * 2, f_t, f_d, 0.0, dy0 + dh - f_t / 2, 0.29)
+    add(3, dw - f_t * 2, f_t, f_d, 0.0, dy0 + f_t / 2,      0.29)
+    add(4, dw - f_t * 2, dh - f_t * 2, 0.006, 0.0, dy0 + dh / 2, 0.29)
 
-    # Front-face perimeter LED
+    # Front-face perimeter LED halo
     led_in = 0.018
     led_z = 0.29 + f_d / 2 + 0.002
-    add(4, 0.007, dh - led_in * 2, 0.004, -dw / 2 + led_in, dy0 + dh / 2, led_z)
-    add(4, 0.007, dh - led_in * 2, 0.004,  dw / 2 - led_in, dy0 + dh / 2, led_z)
-    add(4, dw - led_in * 2, 0.007, 0.004, 0.0, dy0 + dh - led_in, led_z)
-    add(4, dw - led_in * 2, 0.007, 0.004, 0.0, dy0 + led_in,      led_z)
+    add(5, 0.007, dh - led_in * 2, 0.004, -dw / 2 + led_in, dy0 + dh / 2, led_z)
+    add(5, 0.007, dh - led_in * 2, 0.004,  dw / 2 - led_in, dy0 + dh / 2, led_z)
+    add(5, dw - led_in * 2, 0.007, 0.004, 0.0, dy0 + dh - led_in, led_z)
+    add(5, dw - led_in * 2, 0.007, 0.004, 0.0, dy0 + led_in,      led_z)
 
-    # LEFT door handle
-    add(2, 0.018, 0.20, 0.028, -dw / 2 + 0.014, dy0 + dh * 0.48, 0.29 + f_d / 2 + 0.016)
+    # LEFT door handle + RIGHT hinges
+    add(7, 0.018, 0.21, 0.028, -dw / 2 + 0.014, dy0 + dh * 0.48, 0.29 + f_d / 2 + 0.016)
+    add(7, 0.012, 0.05, 0.016,  dw / 2 + 0.004, dy0 + dh * 0.14, 0.285)
+    add(7, 0.012, 0.05, 0.016,  dw / 2 + 0.004, dy0 + dh * 0.86, 0.285)
 
-    # Top ceiling under-LED
-    add(4, 0.44, 0.008, 0.015, 0.0, 1.926, 0.05)
+    # Ceiling LED
+    add(5, 0.44, 0.008, 0.015, 0.0, 1.926, 0.05)
 
-    # 5 or 6 Identical Tilted Slatted Beech Shelves + Under-Shelf LED
+    # 5 or 6 Identical Tilted Slatted Beech Shelves + Under-Shelf LEDs
     tilt = math.atan2(0.10, 0.48)
     y_start = 0.46 if shelf_count == 6 else 0.48
     pitch = 0.25 if shelf_count == 6 else 0.31
@@ -150,11 +342,24 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
         for s in range(6):
             place_tilted(1, 0.495, 0.018, 0.052, 0.0, 0.0, -0.20 + s * 0.078)
         place_tilted(1, 0.541, 0.036, 0.018, 0.0, 0.01, 0.242)
-        place_tilted(4, 0.46,  0.007, 0.014, 0.0, -0.013, 0.08)
+        place_tilted(5, 0.46,  0.007, 0.014, 0.0, -0.013, 0.08)
 
-    # Pack binary buffer
+    # Pack binary buffer (images first, then geometry)
     bin_data = bytearray()
     buffer_views = []
+    images_gltf = []
+    textures_gltf = []
+
+    for blob in png_blobs:
+        bv_idx = len(buffer_views)
+        buffer_views.append({"buffer": 0, "byteOffset": len(bin_data), "byteLength": len(blob)})
+        bin_data.extend(blob)
+        while len(bin_data) % 4 != 0:
+            bin_data.append(0)
+        img_idx = len(images_gltf)
+        images_gltf.append({"bufferView": bv_idx, "mimeType": "image/png"})
+        textures_gltf.append({"sampler": 0, "source": img_idx})
+
     accessors = []
     primitives = []
 
@@ -170,7 +375,6 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
             pos_bytes.extend(struct.pack("<3f", x, y, z))
             min_v[0] = min(min_v[0], x); min_v[1] = min(min_v[1], y); min_v[2] = min(min_v[2], z)
             max_v[0] = max(max_v[0], x); max_v[1] = max(max_v[1], y); max_v[2] = max(max_v[2], z)
-
         bv_pos = len(buffer_views)
         buffer_views.append({"buffer": 0, "byteOffset": len(bin_data), "byteLength": len(pos_bytes), "target": 34962})
         bin_data.extend(pos_bytes)
@@ -192,6 +396,18 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
             "bufferView": bv_norm, "componentType": 5126, "count": len(b["norm"]), "type": "VEC3"
         })
 
+        # UVs
+        uv_bytes = bytearray()
+        for u, v in b["uv"]:
+            uv_bytes.extend(struct.pack("<2f", u, v))
+        bv_uv = len(buffer_views)
+        buffer_views.append({"buffer": 0, "byteOffset": len(bin_data), "byteLength": len(uv_bytes), "target": 34962})
+        bin_data.extend(uv_bytes)
+        acc_uv = len(accessors)
+        accessors.append({
+            "bufferView": bv_uv, "componentType": 5126, "count": len(b["uv"]), "type": "VEC2"
+        })
+
         # Indices
         idx_bytes = bytearray()
         for k in b["idx"]:
@@ -205,22 +421,24 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
         })
 
         primitives.append({
-            "attributes": {"POSITION": acc_pos, "NORMAL": acc_norm},
+            "attributes": {"POSITION": acc_pos, "NORMAL": acc_norm, "TEXCOORD_0": acc_uv},
             "indices": acc_idx,
             "material": mat_idx
         })
 
-    # Pad binary chunk to 4-byte boundary
     while len(bin_data) % 4 != 0:
         bin_data.append(0)
 
     gltf = {
-        "asset": {"version": "2.0", "generator": "bakery-display-cabinet-glb"},
+        "asset": {"version": "2.0", "generator": "bakery-display-cabinet-pbr-glb"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
         "nodes": [{"mesh": 0, "name": f"BakeryDisplayCabinet_{shelf_count}Shelves"}],
         "meshes": [{"primitives": primitives}],
         "materials": materials,
+        "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}],
+        "images": images_gltf,
+        "textures": textures_gltf,
         "buffers": [{"byteLength": len(bin_data)}],
         "bufferViews": buffer_views,
         "accessors": accessors

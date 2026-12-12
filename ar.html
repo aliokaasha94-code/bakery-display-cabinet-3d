@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>معاينة AR بالحجم الحقيقي — وحدة عرض Bakery (60×60×200 سم)</title>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <style>
@@ -15,46 +15,49 @@
     }
     model-viewer {
       width: 100%; height: 100%;
-      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #0b0f17 75%);
+      background: radial-gradient(circle at 50% 42%, #1f293b 0%, #090d14 78%);
+      --poster-color: transparent;
     }
     .top-bar {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+      position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; z-index: 20;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .pill {
       background: rgba(17, 24, 39, 0.88); backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,0.14); border-radius: 14px;
-      padding: 8px 14px;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+      padding: 7px 12px;
     }
-    .pill h1 { margin: 0; font-size: 14px; font-weight: 800; }
-    .pill span { font-size: 11px; color: #fbbf24; font-weight: 700; }
+    .pill h1 { margin: 0; font-size: 13px; font-weight: 800; }
+    .pill span { font-size: 10.5px; color: #fbbf24; font-weight: 700; }
     .back-btn {
       background: rgba(17, 24, 39, 0.88); color: #fff; text-decoration: none;
       border: 1px solid rgba(255,255,255,0.16); border-radius: 12px;
-      padding: 9px 13px; font-size: 12.5px; font-weight: 700;
+      padding: 8px 11px; font-size: 12px; font-weight: 700; white-space: nowrap;
     }
     .bottom-bar {
-      position: fixed; bottom: 16px; left: 12px; right: 12px; max-width: 480px; margin: 0 auto;
+      position: fixed; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 10px; right: 10px;
+      max-width: 460px; margin: 0 auto;
       z-index: 20; background: rgba(17, 24, 39, 0.92); backdrop-filter: blur(14px);
       border: 1px solid rgba(255,255,255,0.14); border-radius: 16px;
-      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      padding: 10px 11px; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
     }
-    .toggle-row { display: flex; gap: 8px; }
+    .toggle-row { display: flex; gap: 7px; }
     .opt-btn {
-      flex: 1; padding: 9px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+      flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
       background: rgba(255,255,255,0.06); color: #e5e7eb;
-      font-size: 12.5px; font-weight: 800; cursor: pointer;
+      font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
     .opt-btn.active {
-      background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; color: #fde68a;
+      background: rgba(245, 158, 11, 0.22); border-color: #f59e0b; color: #fde68a;
     }
     .ar-launch {
-      width: 100%; padding: 12px; border-radius: 12px; border: none;
+      width: 100%; padding: 11px; border-radius: 11px; border: none;
       background: linear-gradient(135deg, #f59e0b, #d97706); color: #111827;
-      font-size: 14px; font-weight: 900; cursor: pointer;
+      font-size: 13.5px; font-weight: 900; cursor: pointer;
     }
     .dl-link {
-      text-align: center; font-size: 12px; color: #9ca3af; text-decoration: none; font-weight: 700;
+      text-align: center; font-size: 11.5px; color: #9ca3af; text-decoration: none; font-weight: 700;
     }
   </style>
 </head>
@@ -64,7 +67,7 @@
       <h1>معاينة بالحجم الحقيقي (AR)</h1>
       <span>الأبعاد الفعلية: 60 × 60 × 200 سم</span>
     </div>
-    <a class="back-btn" href="index.html">⬅️ رجوع للفك والتركيب</a>
+    <a class="back-btn" href="index.html">⬅️ الفك والتركيب</a>
   </div>
 
   <model-viewer
@@ -75,18 +78,24 @@
     ar-modes="webxr scene-viewer quick-look"
     ar-scale="fixed"
     camera-controls
-    auto-rotate
-    shadow-intensity="1.2"
-    exposure="1.05"
-    camera-orbit="32deg 75deg 3.1m"
+    touch-action="pan-y"
+    tone-mapping="commerce"
+    exposure="0.95"
+    shadow-intensity="1.5"
+    shadow-softness="0.85"
+    camera-target="0m 0.88m 0m"
+    camera-orbit="26deg 80deg 5.2m"
+    field-of-view="33deg"
+    min-camera-orbit="auto 45deg 1.8m"
+    max-camera-orbit="auto 95deg 8.0m"
   >
     <button slot="ar-button" id="ar-slot-btn" style="display:none;"></button>
   </model-viewer>
 
   <div class="bottom-bar">
     <div class="toggle-row">
-      <button class="opt-btn" id="btn-5" onclick="selectModel(5)">خيار أ: 5 أرفف (31 سم)</button>
-      <button class="opt-btn active" id="btn-6" onclick="selectModel(6)">خيار ب: 6 أرفف (25 سم)</button>
+      <button class="opt-btn" id="btn-5" onclick="selectModel(5)">5 أرفف (31 سم)</button>
+      <button class="opt-btn active" id="btn-6" onclick="selectModel(6)">6 أرفف (25 سم)</button>
     </div>
     <button class="ar-launch" onclick="launchAR()">📱 حطها في الكافيه بكاميرا الموبايل (AR)</button>
     <a class="dl-link" id="dl-glb" href="models/bakery-cabinet-6-shelves.glb" download>⬇️ تحميل ملف .GLB المباشر (6 أرفف)</a>
@@ -107,7 +116,7 @@
       if (mv.canActivateAR) {
         mv.activateAR();
       } else {
-        alert('لتجربة الـ AR بالحجم الحقيقي افتح الصفحة دي من كروم على أندرويد أو سفاري على آيفون، أو استخدم التحريك 360° هنا.');
+        alert('لتجربة الـ AR بالحجم الحقيقي افتح الصفحة دي من كروم على أندرويد أو سفاري على آيفون، أو حرك الموديل 360° هنا.');
       }
     }
   </script>
