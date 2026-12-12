@@ -325,7 +325,6 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
     // --- Scene, Camera, Renderer ---
@@ -345,11 +344,6 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
-
-    // Realistic studio reflections for glass & matte-black aluminum
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.45;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -411,29 +405,11 @@
         ctx.fillRect(0, i * 4, 256, 2);
       }
       const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       return tex;
     }
 
     const beechTex = makeBeechTexture();
-
-    // Matte-black wood veneer grain texture
-    function makeBlackWoodTexture() {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#12151a';
-      ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 90; i++) {
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.03)';
-        ctx.fillRect(i * 3, 0, 1.5, 256);
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      return tex;
-    }
 
     // Crisp 18°C digital readout texture
     function makeDisplayTexture() {
@@ -455,19 +431,18 @@
       return tex;
     }
 
-    const blackWoodTex = makeBlackWoodTexture();
     const displayTex = makeDisplayTexture();
 
     // --- Shared Materials ---
-    const matBlackWood = new THREE.MeshStandardMaterial({ map: blackWoodTex, color: 0xffffff, roughness: 0.78, metalness: 0.04 });
+    const matBlackWood = new THREE.MeshStandardMaterial({ color: 0x191d24, roughness: 0.72, metalness: 0.08 });
     const matFramePine = new THREE.MeshStandardMaterial({ color: 0xb08d57, roughness: 0.8, metalness: 0.02 });
-    const matBeech = new THREE.MeshStandardMaterial({ map: beechTex, color: 0xdfa76c, roughness: 0.56, metalness: 0.02 });
-    const matAlum = new THREE.MeshStandardMaterial({ color: 0x101319, roughness: 0.32, metalness: 0.72 });
-    const matHandle = new THREE.MeshStandardMaterial({ color: 0x262b35, roughness: 0.28, metalness: 0.85 });
+    const matBeech = new THREE.MeshStandardMaterial({ map: beechTex, color: 0xdfa76c, roughness: 0.58, metalness: 0.02 });
+    const matAlum = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.35, metalness: 0.65 });
+    const matHandle = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.3, metalness: 0.78 });
     const matSteel = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.28, metalness: 0.85 });
     const matGlass = new THREE.MeshPhysicalMaterial({
-      color: 0xdbeafe, transparent: true, opacity: 0.09,
-      roughness: 0.04, metalness: 0.12, reflectivity: 0.9, depthWrite: false
+      color: 0xeaf4ff, transparent: true, opacity: 0.22,
+      roughness: 0.05, metalness: 0.05, transmission: 0.4, depthWrite: false
     });
     const matLedWarm = new THREE.MeshStandardMaterial({
       color: 0xfff3d1, emissive: 0xffaa33, emissiveIntensity: 2.3, roughness: 0.2
