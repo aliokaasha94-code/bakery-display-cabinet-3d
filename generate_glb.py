@@ -267,16 +267,12 @@ def build_cabinet_glb(shelf_count: int, out_path: str):
         b["uv"].extend(uv)
         b["idx"].extend([k + offset for k in ix])
 
-    # Outer matte-black veneer cladding (sides, back, top, bottom glides)
-    add(0, 0.020, 1.965, 0.60, -0.290, 0.9975, 0.0)
-    add(0, 0.020, 1.965, 0.60,  0.290, 0.9975, 0.0)
-    add(0, 0.560, 1.965, 0.020, 0.0,   0.9975, -0.290)
-    add(0, 0.60,  0.022, 0.60,  0.0,   1.989,  0.0)
-    add(0, 0.56,  0.055, 0.022, 0.0,   1.955,  0.289)
-    # Hidden floor rubber glides (1.5 cm)
-    for gx in (-0.255, 0.255):
-        for gz in (-0.255, 0.255):
-            add(3, 0.04, 0.015, 0.04, gx, 0.0075, gz)
+    # Outer matte-black veneer cladding (full 200 cm sides & back, top fitted inside)
+    add(0, 0.020, 2.00,  0.60, -0.290, 1.00,  0.0)
+    add(0, 0.020, 2.00,  0.60,  0.290, 1.00,  0.0)
+    add(0, 0.560, 2.00,  0.020, 0.0,   1.00, -0.290)
+    add(0, 0.56,  0.022, 0.58,  0.0,   1.989, 0.01)
+    add(0, 0.56,  0.055, 0.022, 0.0,   1.955, 0.289)
 
     # Interior beech walls with baked warm 3000K under-shelf light pools
     add(2, 0.008, 1.56, 0.54, -0.276, 1.16, 0.0)

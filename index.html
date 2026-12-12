@@ -485,8 +485,8 @@
     }
 
     // 1. Structural Skeleton (4 individual 5x5 cm corner posts + 11 individual 5x5 cm horizontal rails)
-    const postH = 1.965;
-    const postY = 0.015 + postH / 2;
+    const postH = 2.00;
+    const postY = 1.00;
     const postDefs = [
       { px: -0.255, pz: -0.255, label: 'خلفي يسار', sx: -1, sz: -1 },
       { px:  0.255, pz: -0.255, label: 'خلفي يمين', sx:  1, sz: -1 },
@@ -496,13 +496,12 @@
     for (const pd of postDefs) {
       const postGrp = new THREE.Group();
       addBox(postGrp, 0.05, postH, 0.05, matFramePine, pd.px, postY, pd.pz);
-      addBox(postGrp, 0.04, 0.015, 0.04, matAlum, pd.px, 0.0075, pd.pz);
       registerPart(postGrp, {
         category: 'القوائم الرأسية (الشاسيه)',
         name: `قائم رأسي ${pd.label} (5×5 سم)`,
-        dim: '5 × 5 × طول 196.5 سم (+ جلايد 1.5 سم)',
-        mat: 'خشب مرفعة 5×5 سم + جلايد كاوتش أرضي',
-        note: 'أحد القوائم الأربعة الأساسية للشاسيه؛ يُجمع مع النوايم قبل أخذ صافي مقاس الأرفف.'
+        dim: '5 × 5 × ارتفاع 200 سم',
+        mat: 'خشب مرفعة 5×5 سم',
+        note: 'أحد القوائم الأربعة الأساسية للشاسيه بارتفاع كامل 200 سم؛ يُجمع مع النوايم قبل أخذ صافي مقاس الأرفف.'
       }, new THREE.Vector3(pd.sx * 0.28, 0, pd.sz * 0.28), false);
     }
 
@@ -534,43 +533,43 @@
 
     // 2. Left Cladding Panel (2 cm thick, black exterior + beech interior)
     const leftPanelGrp = new THREE.Group();
-    addBox(leftPanelGrp, 0.016, 1.965, 0.60, matBlackWood, -0.292, 0.9975, 0);
+    addBox(leftPanelGrp, 0.016, 2.00, 0.60, matBlackWood, -0.292, 1.00, 0);
     addBox(leftPanelGrp, 0.006, 1.56, 0.54, matBeech, -0.281, 1.16, 0);
     registerPart(leftPanelGrp, {
       category: 'التكسية الخارجية',
       name: 'لوح الجنب الأيسر (سمك 2 سم)',
-      dim: '60 × 196.5 × سمك 2 سم',
+      dim: '60 × 200 × سمك 2 سم',
       mat: 'لوح قشرة ودهان أسود مط + بطانة زان داخلي',
-      note: 'يركب على الشاسيه من الخارج ويدّي الشكل الصندوقي الأنيق.'
+      note: 'يركب على الشاسيه من الخارج بارتفاع كامل 200 سم ويدّي الشكل الصندوقي الأنيق.'
     }, new THREE.Vector3(-0.86, 0, 0), true);
 
     // 3. Right Cladding Panel (2 cm thick)
     const rightPanelGrp = new THREE.Group();
-    addBox(rightPanelGrp, 0.016, 1.965, 0.60, matBlackWood, 0.292, 0.9975, 0);
+    addBox(rightPanelGrp, 0.016, 2.00, 0.60, matBlackWood, 0.292, 1.00, 0);
     addBox(rightPanelGrp, 0.006, 1.56, 0.54, matBeech, 0.281, 1.16, 0);
     registerPart(rightPanelGrp, {
       category: 'التكسية الخارجية',
       name: 'لوح الجنب الأيمن (سمك 2 سم)',
-      dim: '60 × 196.5 × سمك 2 سم',
+      dim: '60 × 200 × سمك 2 سم',
       mat: 'لوح قشرة ودهان أسود مط + بطانة زان داخلي',
-      note: 'يتثبت فيه مفصلات الباب الألوميتال من الجهة اليمين.'
+      note: 'يتثبت فيه مفصلات الباب الألوميتال من الجهة اليمين بارتفاع كامل 200 سم.'
     }, new THREE.Vector3(0.86, 0, 0), true);
 
     // 4. Back Cladding Panel (2 cm thick)
     const backPanelGrp = new THREE.Group();
-    addBox(backPanelGrp, 0.56, 1.965, 0.016, matBlackWood, 0, 0.9975, -0.292);
+    addBox(backPanelGrp, 0.56, 2.00, 0.016, matBlackWood, 0, 1.00, -0.292);
     addBox(backPanelGrp, 0.556, 1.56, 0.006, matBeech, 0, 1.16, -0.281);
     registerPart(backPanelGrp, {
       category: 'التكسية الخارجية',
       name: 'لوح الضهر (سمك 2 سم)',
-      dim: '56 × 196.5 × سمك 2 سم',
+      dim: '56 × 200 × سمك 2 سم',
       mat: 'لوح 2 سم قشرة ودهان + تكسية زان بالداخل',
-      note: 'يمر من خلفه مسار أسلاك محول الـ LED 12V والشاشة الديجيتال.'
+      note: 'بارتفاع كامل 200 سم، ويمر من خلفه مسار أسلاك محول الـ LED 12V والشاشة الديجيتال.'
     }, new THREE.Vector3(0, 0, -0.86), true);
 
     // 5. Top Cap + Digital Display + Ceiling LED
     const topGrp = new THREE.Group();
-    addBox(topGrp, 0.60, 0.02, 0.60, matBlackWood, 0, 1.99, 0);
+    addBox(topGrp, 0.56, 0.02, 0.58, matBlackWood, 0, 1.99, 0.01);
     addBox(topGrp, 0.56, 0.05, 0.02, matBlackWood, 0, 1.955, 0.29);
     // Digital Display top-right
     addBox(topGrp, 0.085, 0.032, 0.01, matAlum, 0.19, 1.955, 0.302);
@@ -580,9 +579,9 @@
     registerPart(topGrp, {
       category: 'السقف والتحكم',
       name: 'السقف العلوي + الشاشة الديجيتال',
-      dim: '60 × 60 × سمك 2 سم (واجهة علوية 5 سم)',
+      dim: '56 × 58 × سمك 2 سم (داخل الأجناب)',
       mat: 'خشب دهان أسود مط + شاشة حرارة/رطوبة ديجيتال',
-      note: 'الشاشة الديجيتال أعلى اليمين، ومخفي بالسقف محول الـ LED 12V.'
+      note: 'يركب داخل الأجناب الـ 200 سم، والشاشة الديجيتال أعلى اليمين ومخفي بالسقف محول الـ LED 12V.'
     }, new THREE.Vector3(0, 0.66, 0), true);
 
     // 6. Single Matte-Black Aluminum Glass Door (Right Hinged, LEFT Handle, Front-Face LED Halo)
